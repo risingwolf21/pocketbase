@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery } from '@tanstack/react-query'
 import { unwrap, type Api } from '../client'
 import { useApi } from '../useApi'
 
@@ -57,12 +57,16 @@ export function useSnippets(ref: string) {
   })
 }
 
-/** One snippet with its SQL. Pass null to load nothing. */
-export function useSnippet(id: string | null) {
-  const api = useApi()
-  return useQuery({
-    queryKey: databaseKeys.snippet(id ?? ''),
-    enabled: Boolean(id),
-    queryFn: () => unwrap(api.GET('/v1/snippets/{id}', { params: { path: { id: id! } } })),
+/** Query options for one snippet with its SQL, for useQuery or queryClient.fetchQuery. */
+export function snippetQuery(api: Api, id: string) {
+  return queryOptions({
+    queryKey: databaseKeys.snippet(id),
+    staleTime: 60_000,
+    queryFn: () => unwrap(api.GET('/v1/snippets/{id}', { params: { path: { id } } })),
   })
+}
+
+/** One snippet with its SQL. */
+export function useSnippet(id: string) {
+  return useQuery(snippetQuery(useApi(), id))
 }
