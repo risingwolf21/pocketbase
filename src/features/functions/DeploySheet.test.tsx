@@ -27,9 +27,10 @@ function serveDeploy() {
   return seen
 }
 
-function renderSheet(slug?: string) {
+function renderSheet(slug?: string, existing: { slug: string; verify_jwt?: boolean }[] = []) {
   const onDeployed = vi.fn()
-  const { wrapper } = withQueryClient()
+  const { client, wrapper } = withQueryClient()
+  if (existing.length) client.setQueryData(['projects', 'r1', 'functions'], existing)
   render(<DeploySheet projectRef="r1" open slug={slug} onOpenChange={vi.fn()} onDeployed={onDeployed} />, { wrapper })
   return { onDeployed }
 }
@@ -74,5 +75,27 @@ describe('DeploySheet', () => {
     await userEvent.paste('x')
     await userEvent.click(screen.getByRole('button', { name: 'Deploy' }))
     expect(await screen.findByText('Start with a letter.')).toBeInTheDocument()
+  })
+
+  it('will not replace an existing function from the new-function form', async () => {
+    const seen = serveDeploy()
+    renderSheet(undefined, [{ slug: 'hello', verify_jwt: true }])
+    await userEvent.type(screen.getByLabelText('Name'), 'hello')
+    await userEvent.click(screen.getByLabelText('Source'))
+    await userEvent.paste('x')
+    await userEvent.click(screen.getByRole('button', { name: 'Deploy' }))
+    expect(await screen.findByText(/hello already exists/)).toBeInTheDocument()
+    expect(seen).toEqual([])
+  })
+
+  it('keeps the function JWT setting for a new version', async () => {
+    const seen = serveDeploy()
+    renderSheet('hello', [{ slug: 'hello', verify_jwt: false }])
+    expect(screen.getByRole('switch', { name: /verify jwt/i })).toHaveAttribute('aria-checked', 'false')
+    await userEvent.click(screen.getByLabelText('Source'))
+    await userEvent.paste('x')
+    await userEvent.click(screen.getByRole('button', { name: 'Deploy' }))
+    await waitFor(() => expect(seen).toHaveLength(1))
+    expect(seen[0]).toMatchObject({ metadata: { verify_jwt: false } })
   })
 })

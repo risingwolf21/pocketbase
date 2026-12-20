@@ -1,7 +1,9 @@
 import { useId, useState, type FormEvent } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { FileUp, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { useDeployFunction } from '@/api/hooks/functions'
+import { functionKeys, useDeployFunction } from '@/api/hooks/functions'
+import type { EdgeFunction } from '@/api/types'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { OfflineNote } from '@/components/OfflineNote'
 import { Switch } from '@/components/Switch'
@@ -11,6 +13,7 @@ import { Label } from '@/components/ui/label'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { functionSlugError } from '@/lib/functions'
 import { useOnline } from '@/lib/online'
+import { bottomSheet } from '@/lib/utils'
 
 /** Deploy a function from one file, chosen or pasted. With a slug, deploys a new version of that function. */
 export function DeploySheet({
@@ -30,7 +33,7 @@ export function DeploySheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="mx-auto max-h-[85dvh] w-full max-w-2xl gap-0 rounded-t-2xl pb-[env(safe-area-inset-bottom)]"
+        className={bottomSheet}
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <SheetHeader>
@@ -49,10 +52,13 @@ export function DeploySheet({
 function DeployForm({ projectRef, slug, onDeployed }: { projectRef: string; slug?: string; onDeployed: (slug: string) => void }) {
   const online = useOnline()
   const deploy = useDeployFunction(projectRef)
+  // The list the page already loaded: deploying replaces a function of the same name.
+  const existing = useQueryClient().getQueryData<EdgeFunction[]>(functionKeys.list(projectRef)) ?? []
   const [name, setName] = useState(slug ?? '')
   const [source, setSource] = useState('')
   const [fileName, setFileName] = useState<string | undefined>()
-  const [verifyJwt, setVerifyJwt] = useState(true)
+  // A new version keeps the function's current setting unless changed here.
+  const [verifyJwt, setVerifyJwt] = useState(() => existing.find((f) => f.slug === slug)?.verify_jwt ?? true)
   const [error, setError] = useState<string | null>(null)
   const ids = { name: useId(), file: useId(), source: useId() }
 
@@ -66,6 +72,9 @@ function DeployForm({ projectRef, slug, onDeployed }: { projectRef: string; slug
     event.preventDefault()
     const slugError = functionSlugError(name.trim())
     if (slugError) return setError(slugError)
+    if (!slug && existing.some((f) => f.slug === name.trim())) {
+      return setError(`${name.trim()} already exists. Open it and choose Deploy new version to replace its code.`)
+    }
     if (!source.trim()) return setError('Add the function source.')
     setError(null)
     const target = name.trim()
