@@ -140,3 +140,34 @@ export function logTime(value: unknown): number | null {
   const ms = Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`)
   return Number.isNaN(ms) ? null : ms
 }
+
+export type LogRow = Record<string, unknown>
+export type Tone = 'error' | 'warning' | 'ok' | 'neutral'
+
+/** A short label for a row (status code or severity) and how alarming it is. */
+export function summarise(source: LogSourceId, row: LogRow): { badge: string | null; tone: Tone } {
+  const attrs = attributes(row)
+  const statusCode =
+    source === 'edge_logs' || source === 'function_edge_logs'
+      ? attrs['response.status_code']
+      : source === 'auth_logs' && !attrs.level
+        ? attrs.status
+        : undefined
+  if (statusCode) {
+    const code = Number(statusCode)
+    return { badge: statusCode, tone: code >= 500 ? 'error' : code >= 400 ? 'warning' : code > 0 ? 'ok' : 'neutral' }
+  }
+  const severity =
+    attrs['parsed.error_severity'] ?? attrs.level ?? (typeof row.severity_text === 'string' ? row.severity_text : '')
+  if (!severity) return { badge: null, tone: 'neutral' }
+  const s = severity.toLowerCase()
+  const tone: Tone = ['error', 'fatal', 'panic'].includes(s) ? 'error' : s.startsWith('warn') ? 'warning' : 'neutral'
+  return { badge: severity, tone }
+}
+
+/** The row's log_attributes as a plain string map, whatever shape the API sent it in. */
+export function attributes(row: LogRow): Record<string, string> {
+  const value = row.log_attributes
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)]))
+}

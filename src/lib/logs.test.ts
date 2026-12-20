@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { customRangeError, levelOptions, logTime, logsSql, resolveRange } from './logs'
+import { customRangeError, levelOptions, logTime, logsSql, resolveRange, summarise } from './logs'
 
 describe('logsSql', () => {
   it('selects the newest entries of one source', () => {
@@ -101,5 +101,19 @@ describe('logTime', () => {
   it('returns null for anything else', () => {
     expect(logTime('soon')).toBeNull()
     expect(logTime(undefined)).toBeNull()
+  })
+})
+
+describe('summarise', () => {
+  it('labels HTTP rows by status code', () => {
+    expect(summarise('edge_logs', { log_attributes: { 'response.status_code': '404' } })).toEqual({ badge: '404', tone: 'warning' })
+    expect(summarise('function_edge_logs', { log_attributes: { 'response.status_code': '201' } })).toEqual({ badge: '201', tone: 'ok' })
+  })
+
+  it('labels other rows by severity', () => {
+    expect(summarise('postgres_logs', { log_attributes: { 'parsed.error_severity': 'FATAL' } })).toEqual({ badge: 'FATAL', tone: 'error' })
+    expect(summarise('auth_logs', { log_attributes: { level: 'warning', status: '200' } })).toEqual({ badge: 'warning', tone: 'warning' })
+    expect(summarise('realtime_logs', { severity_text: 'INFO', log_attributes: {} })).toEqual({ badge: 'INFO', tone: 'neutral' })
+    expect(summarise('storage_logs', { log_attributes: {} })).toEqual({ badge: null, tone: 'neutral' })
   })
 })
