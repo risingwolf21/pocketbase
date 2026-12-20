@@ -31,8 +31,8 @@ export function CreateBranchSheet({
         <SheetHeader>
           <SheetTitle className="text-xl tracking-tight">New branch</SheetTitle>
           <SheetDescription>
-            A branch is a separate project with its own database, built from production&rsquo;s migrations. It is billed
-            while it exists.
+            A branch is a separate project with its own database, set up from your migrations. Branches can add to your
+            bill while they exist; check your plan in the Supabase dashboard.
           </SheetDescription>
         </SheetHeader>
         {open && <CreateBranchForm projectRef={projectRef} onCreated={onCreated} />}
@@ -98,12 +98,12 @@ function CreateBranchForm({ projectRef, onCreated }: { projectRef: string; onCre
           spellCheck={false}
           className="h-11 font-mono text-base sm:text-sm"
         />
-        <p className="text-xs text-muted-foreground">With the GitHub integration, pushes to this branch deploy to it.</p>
+        <p className="text-xs text-muted-foreground">If the project uses the GitHub integration, this is the git branch the preview branch follows.</p>
       </div>
       <div className="grid gap-1">
         <Switch label="Persistent" checked={persistent} onChange={setPersistent} />
         <p className="text-xs text-muted-foreground">
-          Persistent branches stay until you delete them. Others are removed when their pull request closes.
+          Persistent branches stay until you delete them. Others may be paused or removed automatically, for example when their pull request closes.
         </p>
       </div>
       {error && (

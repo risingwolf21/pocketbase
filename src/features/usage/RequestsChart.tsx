@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { SERVICES, axisTime, compactNumber, niceTicks, type ApiCountPoint, type UsageInterval } from '@/lib/usage'
 import { cn } from '@/lib/utils'
 
@@ -19,7 +19,6 @@ export function RequestsChart({
   dimmed?: boolean
 }) {
   const [active, setActive] = useState<number | null>(null)
-  const tableId = useId()
   const ticks = niceTicks(Math.max(0, ...series.map((p) => p.total)))
   const top = ticks[ticks.length - 1]
   const n = series.length
@@ -60,8 +59,7 @@ export function RequestsChart({
         <div
           role="group"
           tabIndex={0}
-          aria-label={`API requests over time, ${n} points, peak ${compactNumber(Math.max(0, ...series.map((p) => p.total)))}. Use the arrow keys to read each point.`}
-          aria-describedby={tableId}
+          aria-label={`API requests over time, ${n} points, peak ${compactNumber(Math.max(0, ...series.map((p) => p.total)))}. Use the arrow keys to read each point, or open the table below.`}
           onPointerMove={pick}
           onPointerDown={pick}
           onPointerLeave={(e) => e.pointerType === 'mouse' && setActive(null)}
@@ -130,7 +128,13 @@ export function RequestsChart({
 
         {/* X axis: first, middle and last times. */}
         <div />
-        <div aria-hidden className="flex justify-between pt-1.5 text-[11px] text-muted-foreground tabular-nums">
+        <div
+          aria-hidden
+          className={cn(
+            'flex pt-1.5 text-[11px] text-muted-foreground tabular-nums',
+            n === 1 ? 'justify-center' : 'justify-between',
+          )}
+        >
           {n > 0 &&
             [...new Set([0, Math.floor((n - 1) / 2), n - 1])].map((i) => (
               <span key={i}>{axisTime(series[i].time, interval)}</span>
@@ -141,7 +145,7 @@ export function RequestsChart({
       <details className="group text-sm">
         <summary className="w-fit cursor-pointer text-muted-foreground hover:text-foreground">Show as table</summary>
         <div className="mt-2 max-h-72 overflow-auto rounded-xl border">
-          <table id={tableId} className="w-full text-xs tabular-nums">
+          <table className="w-full text-xs tabular-nums">
             <caption className="sr-only">API requests per point in time and service</caption>
             <thead className="sticky top-0 bg-muted text-left text-muted-foreground">
               <tr>

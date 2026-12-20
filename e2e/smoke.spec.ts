@@ -113,6 +113,14 @@ async function mockApi(page: Page) {
         ])
       case '/v1/branches/featurerefxxxxxxxxxx/diff':
         return route.fulfill({ contentType: 'text/plain', body: 'alter table public.orders add column note text;' })
+      case `/v1/projects/${project.ref}/database/backups`:
+        return json({
+          region: 'eu-central-1',
+          walg_enabled: true,
+          pitr_enabled: false,
+          backups: [{ id: 1, is_physical_backup: true, status: 'COMPLETED', inserted_at: '2026-12-19T02:00:00Z' }],
+          physical_backup_data: {},
+        })
       case `/v1/projects/${project.ref}/analytics/endpoints/usage.api-counts`:
         return json({
           result: [0, 1, 2, 3].map((i) => ({
@@ -165,6 +173,22 @@ test('an unknown project section says the page is not found', async ({ page }) =
   await page.addInitScript(() => localStorage.setItem('supadeck.token', 'sbp_smoke'))
   await page.goto(`./projects/${project.ref}/nope`)
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
+})
+
+test('an unknown top-level address says the page is not found', async ({ page }) => {
+  await mockApi(page)
+  await page.addInitScript(() => localStorage.setItem('supadeck.token', 'sbp_smoke'))
+  await page.goto('./nope/deeper')
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
+  await page.getByRole('link', { name: 'Back to projects' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('1 project: 1 live.')
+})
+
+test('a deep link with search params opens the backups tab', async ({ page }) => {
+  await mockApi(page)
+  await page.addInitScript(() => localStorage.setItem('supadeck.token', 'sbp_smoke'))
+  await page.goto(`./projects/${project.ref}/branches?tab=backups`)
+  await expect(page.getByRole('list', { name: 'Backups' })).toBeVisible()
 })
 
 test('run SQL, and confirm before running a destructive statement', async ({ page }) => {

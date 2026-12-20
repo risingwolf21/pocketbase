@@ -28,7 +28,7 @@ export function Migrations({ projectRef }: { projectRef: string }) {
       ) : migrations.data.length === 0 ? (
         <p className="flex flex-col items-center gap-2 rounded-2xl border border-dashed px-4 py-10 text-center text-muted-foreground">
           <History className="size-6" aria-hidden />
-          No migrations recorded. Migrations applied with the Supabase CLI or the API show up here.
+          No migrations recorded. Migrations in the database&rsquo;s migration history, such as those applied with the Supabase CLI, show up here.
         </p>
       ) : (
         <ul aria-label="Migrations" className="divide-y overflow-hidden rounded-2xl border bg-card">

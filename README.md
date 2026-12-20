@@ -32,8 +32,8 @@ browses buckets and folders, uploads files from the phone's picker, downloads an
 
 **Branches** lists a project's preview branches with their status, git branch and whether they are
 persistent. Create a branch, open a branch's own project, read its schema diff against production as SQL,
-push it, or merge it into production after a confirmation. Resetting or deleting a branch asks you to type its
-name. The **Migrations** tab lists the migrations applied to the database and shows each one's SQL; the
+or push it. Merging into production, resetting or deleting a branch asks you to type its name first, and the
+production branch itself offers none of these actions. The **Migrations** tab lists the migrations applied to the database and shows each one's SQL; the
 **Backups** tab lists backups and the point-in-time recovery window. Both are read-only.
 
 **Usage** charts API requests over the last hour, 3 hours, day or 7 days, split by service, and shows how

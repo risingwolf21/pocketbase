@@ -44,6 +44,7 @@ export function DiskCard({ projectRef }: { projectRef: string }) {
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(usage.ratio * 100)}
+            aria-valuetext={`${Math.round(usage.ratio * 100)}%, ${formatBytes(usage.used)} of ${formatBytes(usage.size)}`}
             className={cn('h-2 overflow-hidden rounded-full', LEVEL[usage.level].track)}
           >
             <div className={cn('h-full rounded-full', LEVEL[usage.level].fill)} style={{ width: `${Math.min(100, usage.ratio * 100)}%` }} />
@@ -53,8 +54,8 @@ export function DiskCard({ projectRef }: { projectRef: string }) {
             <p className={cn('flex items-center gap-2 text-sm font-medium', usage.level === 'critical' ? 'text-failed' : 'text-changing')}>
               {usage.level === 'critical' ? <OctagonAlert className="size-4" aria-hidden /> : <AlertTriangle className="size-4" aria-hidden />}
               {usage.level === 'critical'
-                ? 'Almost full. The database goes read-only when the disk fills up.'
-                : 'Filling up. Supabase grows the disk automatically, but large jumps can hit limits.'}
+                ? 'Almost full. A full disk can stop the database from accepting writes.'
+                : 'Filling up. Check the disk settings in the Supabase dashboard.'}
             </p>
           )}
         </div>

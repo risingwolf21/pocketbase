@@ -1,4 +1,5 @@
 import { ChevronRight, GitBranch, GitPullRequest, Pin } from 'lucide-react'
+import { isProductionBranch } from '@/api/hooks/branches'
 import type { Branch } from '@/api/types'
 import { ToneBadge } from '@/features/logs/LogDetail'
 import { branchStatus } from '@/lib/branches'
@@ -22,7 +23,7 @@ export function BranchList({ branches, onOpen }: { branches: Branch[]; onOpen: (
             <span className="grid min-w-0 flex-1 gap-1">
               <span className="flex flex-wrap items-center gap-2">
                 <span className="truncate font-mono text-[15px] font-medium">{b.name}</span>
-                {b.is_default ? (
+                {isProductionBranch(b) ? (
                   <span className="rounded-md bg-accent px-1.5 py-px text-[11px] font-medium text-accent-foreground">
                     production
                   </span>
@@ -42,7 +43,7 @@ export function BranchList({ branches, onOpen }: { branches: Branch[]; onOpen: (
                     <GitPullRequest className="size-3" aria-hidden />#{b.pr_number}
                   </span>
                 )}
-                {b.persistent && !b.is_default && (
+                {b.persistent && !isProductionBranch(b) && (
                   <span className="inline-flex items-center gap-1">
                     <Pin className="size-3" aria-hidden />
                     Persistent

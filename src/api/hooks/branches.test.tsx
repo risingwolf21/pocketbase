@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { API, server } from '@/test/msw'
 import { renderHookWithClient } from '@/test/utils'
 import { saveToken } from '@/lib/settings'
+import type { Branch } from '@/api/types'
 import {
   branchKeys,
   useBranchAction,
@@ -67,6 +68,15 @@ describe('useBranches', () => {
     expect(result.current.data).toEqual({ enabled: false, branches: [] })
   })
 
+  it('surfaces a not-found error rather than reading it as branching off', async () => {
+    server.use(
+      http.get(`${API}/v1/projects/r1/branches`, () => HttpResponse.json({ message: 'Branch not found' }, { status: 404 })),
+    )
+    const { result } = renderHookWithClient(() => useBranches('r1'))
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(result.current.error?.message).toBe('Branch not found')
+  })
+
   it('surfaces other errors', async () => {
     server.use(
       http.get(`${API}/v1/projects/r1/branches`, () => HttpResponse.json({ message: 'Forbidden resource' }, { status: 403 })),
@@ -122,15 +132,36 @@ describe('branch mutations', () => {
       http.get(`${API}/v1/projects/r1/branches`, () => HttpResponse.json([])),
     )
     const { result } = renderHookWithClient(() => useBranchAction('r1'))
-    await act(() => result.current.mutateAsync({ action, branchRef: 'featref' }))
+    await act(() => result.current.mutateAsync({ action, branch: feature as Branch }))
     expect(hit).toEqual({})
+  })
+
+  it('refuses to merge, push, reset or delete the production branch without calling the API', async () => {
+    let hits = 0
+    server.use(
+      http.post(`${API}/v1/branches/r1/:action`, () => {
+        hits++
+        return HttpResponse.json({ workflow_run_id: 'run-1', message: 'ok' }, { status: 201 })
+      }),
+      http.delete(`${API}/v1/branches/r1`, () => {
+        hits++
+        return HttpResponse.json({ message: 'ok' })
+      }),
+    )
+    const { result } = renderHookWithClient(() => ({ act: useBranchAction('r1'), remove: useDeleteBranch('r1') }))
+    const production = branch() as Branch
+    for (const action of ['merge', 'push', 'reset'] as const) {
+      await expect(result.current.act.mutateAsync({ action, branch: production })).rejects.toThrow(/production/)
+    }
+    await expect(result.current.remove.mutateAsync(production)).rejects.toThrow(/production/)
+    expect(hits).toBe(0)
   })
 
   it('deletes a branch and drops it from the list', async () => {
     server.use(http.delete(`${API}/v1/branches/featref`, () => HttpResponse.json({ message: 'ok' })))
     const { result, client } = renderHookWithClient(() => useDeleteBranch('r1'))
     client.setQueryData(branchKeys.list('r1'), { enabled: true, branches: [branch(), feature] })
-    await act(() => result.current.mutateAsync('featref'))
+    await act(() => result.current.mutateAsync(feature as Branch))
     expect(client.getQueryData(branchKeys.list('r1'))).toEqual({ enabled: true, branches: [branch()] })
   })
 })

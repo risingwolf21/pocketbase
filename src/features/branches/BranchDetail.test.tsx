@@ -68,14 +68,17 @@ describe('BranchDetail', () => {
     expect(await screen.findByText('alter table orders add column note text;')).toBeInTheDocument()
   })
 
-  it('merges after a confirmation', async () => {
+  it('merges into production only after the branch name is typed', async () => {
     const calls = action('merge')
     renderDetail()
     await userEvent.click(screen.getByRole('button', { name: 'Merge' }))
     const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveTextContent('feature-x')
+    const confirm = within(dialog).getByRole('button', { name: 'Merge' })
+    expect(confirm).toBeDisabled()
+    await userEvent.type(within(dialog).getByLabelText(/to confirm/), 'feature-x')
     expect(calls).toHaveLength(0)
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Merge' }))
+    await userEvent.click(confirm)
     await waitFor(() => expect(calls).toEqual([{}]))
   })
 
@@ -123,5 +126,11 @@ describe('BranchDetail', () => {
     expect(screen.queryByRole('button', { name: 'Merge' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Delete branch' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /open branch project/i })).not.toBeInTheDocument()
+  })
+
+  it('treats a branch on the parent project itself as production', () => {
+    renderDetail({ ...branch, project_ref: 'r1', is_default: false })
+    expect(screen.queryByRole('button', { name: 'Reset' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete branch' })).not.toBeInTheDocument()
   })
 })

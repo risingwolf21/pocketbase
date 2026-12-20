@@ -48,7 +48,7 @@ export function Backups({ projectRef }: { projectRef: string }) {
               <p className="text-sm text-muted-foreground">
                 {data.pitr_enabled
                   ? 'Recovery points appear once the first backup completes.'
-                  : 'Restores go back to a daily backup. PITR is a paid add-on.'}
+                  : 'Restores use the backups listed below. Point-in-time recovery is an add-on in the Supabase dashboard.'}
               </p>
             )}
             <p className="text-xs text-muted-foreground">Stored in {regionName(data.region)}. Restore from the Supabase dashboard.</p>
@@ -57,7 +57,7 @@ export function Backups({ projectRef }: { projectRef: string }) {
           {data.backups.length === 0 ? (
             <p className="flex flex-col items-center gap-2 rounded-2xl border border-dashed px-4 py-10 text-center text-muted-foreground">
               <Archive className="size-6" aria-hidden />
-              No backups listed. Daily backups come with paid plans.
+              No backups listed. Which backups a project gets depends on its plan.
             </p>
           ) : (
             <ul aria-label="Backups" className="divide-y overflow-hidden rounded-2xl border bg-card">

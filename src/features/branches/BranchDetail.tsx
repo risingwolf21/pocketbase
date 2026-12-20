@@ -2,9 +2,8 @@ import { useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ArrowUpRight, FileDiff, GitMerge, RotateCcw, Trash2, Upload } from 'lucide-react'
 import { toast } from 'sonner'
-import { useBranchAction, useBranchDiff, useDeleteBranch } from '@/api/hooks/branches'
+import { isProductionBranch, useBranchAction, useBranchDiff, useDeleteBranch } from '@/api/hooks/branches'
 import type { Branch } from '@/api/types'
-import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { CopyButton } from '@/components/CopyButton'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { OfflineNote } from '@/components/OfflineNote'
@@ -23,9 +22,11 @@ export function BranchDetail({ projectRef, branch, onDeleted }: { projectRef: st
   const remove = useDeleteBranch(projectRef)
   const [confirming, setConfirming] = useState<'merge' | 'reset' | 'delete' | null>(null)
   const ownProject = branch.project_ref !== projectRef
+  const production = isProductionBranch(branch)
+  const busy = act.isPending || remove.isPending
 
   const rows: [string, ReactNode][] = [
-    ...(branch.is_default ? [] : [['Status', <BranchStatus key="s" status={branch.status} />] as [string, ReactNode]]),
+    ...(production ? [] : [['Status', <BranchStatus key="s" status={branch.status} />] as [string, ReactNode]]),
     ...(branch.preview_project_status
       ? [['Project', <StatusBadge key="p" status={branch.preview_project_status} />] as [string, ReactNode]]
       : []),
@@ -41,7 +42,7 @@ export function BranchDetail({ projectRef, branch, onDeleted }: { projectRef: st
 
   function run(action: 'merge' | 'push' | 'reset', done: string) {
     act.mutate(
-      { action, branchRef: branch.project_ref },
+      { action, branch },
       {
         onSuccess: () => {
           toast.success(done)
@@ -79,7 +80,7 @@ export function BranchDetail({ projectRef, branch, onDeleted }: { projectRef: st
         )}
       </div>
 
-      {branch.is_default ? (
+      {production ? (
         <p className="rounded-2xl border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
           This is the production branch. Other branches merge into it.
         </p>
@@ -91,14 +92,14 @@ export function BranchDetail({ projectRef, branch, onDeleted }: { projectRef: st
             <OfflineNote />
             <ErrorNotice error={act.error} />
             <div className="flex flex-wrap gap-2">
-              <Button className="h-11 sm:h-9" disabled={!online || act.isPending} onClick={() => setConfirming('merge')}>
+              <Button className="h-11 sm:h-9" disabled={!online || busy} onClick={() => setConfirming('merge')}>
                 <GitMerge aria-hidden />
                 Merge
               </Button>
               <Button
                 variant="outline"
                 className="h-11 sm:h-9"
-                disabled={!online || act.isPending}
+                disabled={!online || busy}
                 onClick={() => run('push', `Pushing ${branch.name}`)}
               >
                 <Upload aria-hidden />
@@ -107,7 +108,7 @@ export function BranchDetail({ projectRef, branch, onDeleted }: { projectRef: st
               <Button
                 variant="outline"
                 className="h-11 sm:h-9"
-                disabled={!online || act.isPending}
+                disabled={!online || busy}
                 onClick={() => setConfirming('reset')}
               >
                 <RotateCcw aria-hidden />
@@ -116,7 +117,7 @@ export function BranchDetail({ projectRef, branch, onDeleted }: { projectRef: st
               <Button
                 variant="outline"
                 className="h-11 text-destructive sm:h-9"
-                disabled={!online}
+                disabled={!online || busy}
                 onClick={() => setConfirming('delete')}
               >
                 <Trash2 aria-hidden />
@@ -124,18 +125,19 @@ export function BranchDetail({ projectRef, branch, onDeleted }: { projectRef: st
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              Merge applies this branch&rsquo;s migrations to production. Push reruns its migrations from git on the
-              branch. Each starts a workflow that can take a few minutes.
+              Merge applies this branch&rsquo;s changes, such as its migrations, to production. Push applies the
+              branch&rsquo;s pending migrations to the branch itself. Each starts a workflow that can take a while.
             </p>
           </div>
         </>
       )}
 
-      <ConfirmDialog
+      <ConfirmByName
         open={confirming === 'merge'}
         onOpenChange={(o) => !o && setConfirming(null)}
-        title={`Merge ${branch.name}?`}
-        description="Its migrations and edge functions are applied to production."
+        name={branch.name}
+        title={`Merge ${branch.name} into production?`}
+        description="This branch's changes, such as its migrations, are applied to the production database. This cannot be undone from Supadeck."
         actionLabel="Merge"
         pending={act.isPending}
         onConfirm={() => run('merge', `Merging ${branch.name} into production`)}
@@ -145,7 +147,7 @@ export function BranchDetail({ projectRef, branch, onDeleted }: { projectRef: st
         onOpenChange={(o) => !o && setConfirming(null)}
         name={branch.name}
         title={`Reset ${branch.name}?`}
-        description="The branch database is rebuilt from production's migrations. Data and changes made on the branch are lost."
+        description="The branch database is reset and its migrations run again. Data and changes made directly on the branch are lost."
         actionLabel="Reset branch"
         pending={act.isPending}
         onConfirm={() => run('reset', `Resetting ${branch.name}`)}
@@ -155,11 +157,11 @@ export function BranchDetail({ projectRef, branch, onDeleted }: { projectRef: st
         onOpenChange={(o) => !o && setConfirming(null)}
         name={branch.name}
         title={`Delete ${branch.name}?`}
-        description="The branch project and its database are removed. Production is not touched."
+        description="The branch and its database are removed. The production branch is not changed."
         actionLabel="Delete"
         pending={remove.isPending}
         onConfirm={() =>
-          remove.mutate(branch.project_ref, {
+          remove.mutate(branch, {
             onSuccess: () => {
               toast.success(`Deleted ${branch.name}`)
               setConfirming(null)

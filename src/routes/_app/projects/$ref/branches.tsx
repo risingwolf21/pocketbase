@@ -125,8 +125,8 @@ function BranchingOff({ projectRef }: { projectRef: string }) {
       <div className="grid gap-1">
         <p className="font-medium">Branching is not turned on for this project</p>
         <p className="max-w-prose text-sm text-muted-foreground">
-          Preview branches give each change its own database to try migrations on. Creating a branch turns branching on
-          where your plan includes it.
+          Preview branches give each change its own database to try migrations on. Whether branching is available
+          depends on your plan; you can turn it on in the Supabase dashboard.
         </p>
       </div>
       <a

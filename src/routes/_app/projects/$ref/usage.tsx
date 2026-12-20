@@ -52,7 +52,7 @@ function UsagePage() {
 
       <div className="grid grid-cols-2 gap-3">
         <StatTile label={`Requests, last ${label}`} value={counts.data ? compactNumber(windowTotal) : counts.error ? '–' : undefined} />
-        <StatTile label="All API requests" value={requests.data !== undefined ? compactNumber(requests.data) : requests.error ? '–' : undefined} hint="Supabase's own count" />
+        <StatTile label="API requests count" value={requests.data !== undefined ? compactNumber(requests.data) : requests.error ? '–' : undefined} hint="As reported by Supabase's usage API" />
       </div>
       <ErrorNotice error={requests.error} />
 

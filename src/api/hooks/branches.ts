@@ -14,15 +14,23 @@ export const branchKeys = {
   diff: (ref: string, branchRef: string) => ['projects', ref, 'branches', branchRef, 'diff'] as const,
 }
 
-/** A refusal that only means preview branching is off for the project. */
-function isBranchingOff(error: unknown) {
-  return (
-    error instanceof ApiError &&
-    error.kind === 'http' &&
-    (error.status === 404 || error.status === 422 || error.status === 400) &&
-    /branch/i.test(error.message) &&
-    /not (been )?enabled|disabled|not found/i.test(error.message)
-  )
+/**
+ * A refusal that only means preview branching is off for the project: a 400, 404 or 422 whose message says
+ * branching is not enabled. Anything else (a missing project, a permission error, a bad gateway) is a real error.
+ */
+export function isBranchingOff(error: unknown) {
+  if (!(error instanceof ApiError) || error.kind !== 'http') return false
+  if (error.status !== 400 && error.status !== 404 && error.status !== 422) return false
+  return /branch/i.test(error.message) && /not (been )?enabled|disabled/i.test(error.message)
+}
+
+/** The production (default) branch is never merged, pushed, reset or deleted from Supadeck. */
+export function isProductionBranch(branch: Pick<Branch, 'is_default' | 'project_ref' | 'parent_project_ref'>) {
+  return branch.is_default || branch.project_ref === branch.parent_project_ref
+}
+
+function refuseProduction(branch: Branch) {
+  if (isProductionBranch(branch)) throw new Error('The production branch cannot be changed from here.')
 }
 
 /** The project's branches: the default branch first, then newest first. */
@@ -69,16 +77,17 @@ export function useBranchAction(ref: string) {
   const api = useApi()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ action, branchRef }: { action: BranchAction; branchRef: string }) => {
-      const options = { params: { path: { branch_id_or_ref: branchRef } }, body: {} }
+    mutationFn: async ({ action, branch }: { action: BranchAction; branch: Branch }) => {
+      refuseProduction(branch)
+      const options = { params: { path: { branch_id_or_ref: branch.project_ref } }, body: {} }
       if (action === 'merge') return unwrap(api.POST('/v1/branches/{branch_id_or_ref}/merge', options))
       if (action === 'push') return unwrap(api.POST('/v1/branches/{branch_id_or_ref}/push', options))
       return unwrap(api.POST('/v1/branches/{branch_id_or_ref}/reset', options))
     },
-    onSuccess: (_data, { branchRef }) =>
+    onSuccess: (_data, { branch }) =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: branchKeys.list(ref), exact: true }),
-        queryClient.invalidateQueries({ queryKey: branchKeys.diff(ref, branchRef) }),
+        queryClient.invalidateQueries({ queryKey: branchKeys.diff(ref, branch.project_ref) }),
       ]),
   })
 }
@@ -87,9 +96,13 @@ export function useDeleteBranch(ref: string) {
   const api = useApi()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (branchRef: string) =>
-      unwrap(api.DELETE('/v1/branches/{branch_id_or_ref}', { params: { path: { branch_id_or_ref: branchRef } } })),
-    onSuccess: (_data, branchRef) => {
+    mutationFn: async (branch: Branch) => {
+      refuseProduction(branch)
+      return unwrap(
+        api.DELETE('/v1/branches/{branch_id_or_ref}', { params: { path: { branch_id_or_ref: branch.project_ref } } }),
+      )
+    },
+    onSuccess: (_data, { project_ref: branchRef }) => {
       queryClient.setQueryData<BranchList>(branchKeys.list(ref), (list) =>
         list && { ...list, branches: list.branches.filter((b) => b.project_ref !== branchRef) },
       )
