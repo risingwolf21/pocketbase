@@ -106,7 +106,7 @@ describe('updateRowSql', () => {
         key: { org_id: '7', user_id: "u'1" },
       }),
     ).toBe(
-      `update "public"."memberships" set "role" = 'admin', "note" = NULL where "org_id" = '7' and "user_id" = 'u''1'`,
+      `update "public"."memberships" set "role" = 'admin', "note" = NULL where "org_id" = '7' and "user_id" = 'u''1' returning 1 as changed`,
     )
   })
 
@@ -123,7 +123,7 @@ describe('updateRowSql', () => {
 describe('deleteRowSql', () => {
   it('deletes the row matched by its whole primary key', () => {
     expect(deleteRowSql({ schema: 'public', table: 'people', key: { id: '42' } })).toBe(
-      `delete from "public"."people" where "id" = '42'`,
+      `delete from "public"."people" where "id" = '42' returning 1 as changed`,
     )
   })
 

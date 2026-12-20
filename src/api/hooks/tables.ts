@@ -130,7 +130,12 @@ export function useRowChange(ref: string, table: TableRef) {
           : change.kind === 'update'
             ? updateRowSql({ ...table, set: change.set, key: change.key })
             : deleteRowSql({ ...table, key: change.key })
-      await runSql(api, ref, sql)
+      const changed = await runSql(api, ref, sql)
+      // The key is the whole primary key, so it matches one row or none. None means someone else changed
+      // or deleted the row since it was loaded.
+      if (change.kind !== 'insert' && changed.length !== 1) {
+        throw new Error('That row is not there any more. It may have been changed or deleted elsewhere; refresh and try again.')
+      }
     },
     onSettled: () =>
       Promise.all([

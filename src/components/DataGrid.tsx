@@ -86,7 +86,7 @@ export function DataGrid({
                   <button
                     type="button"
                     onClick={() => onRowClick(index)}
-                    className="rounded-md px-2 py-1 font-sans text-xs font-medium text-primary hover:bg-accent"
+                    className="inline-flex h-9 items-center rounded-md px-3 font-sans text-xs font-medium text-primary hover:bg-accent"
                     aria-label={rowLabel?.(index) ?? `Open row ${index + 1}`}
                   >
                     Open
@@ -113,8 +113,12 @@ export function DataGrid({
                         className="block w-full truncate text-left"
                         title="Copy value"
                         onClick={async () => {
-                          await navigator.clipboard.writeText(text ?? 'NULL')
-                          toast.success(`Copied ${column.name}`)
+                          try {
+                            await navigator.clipboard.writeText(text ?? 'NULL')
+                            toast.success(`Copied ${column.name}`)
+                          } catch {
+                            toast.error('Could not copy. The browser did not allow it.')
+                          }
                         }}
                       >
                         {shown}

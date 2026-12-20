@@ -1,5 +1,6 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister'
+import { removeOldestQuery } from '@tanstack/react-query-persist-client'
 import { ApiError } from '@/api/client'
 import { forgetToken, getSettings, subscribe } from './settings'
 
@@ -47,4 +48,7 @@ export const dehydrateOptions = { shouldDehydrateMutation: () => false }
 export const persister = createSyncStoragePersister({
   storage: typeof window === 'undefined' ? undefined : window.localStorage,
   key: 'supadeck.cache',
+  // Pages of table rows can be large. When localStorage is full, drop the oldest queries until the
+  // rest fit, rather than failing to save anything.
+  retry: removeOldestQuery,
 })

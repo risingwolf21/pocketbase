@@ -77,17 +77,20 @@ function whereKey(key: RowValues): string {
     .join(' and ')
 }
 
-/** Update one row, found by every column of its primary key. */
+/**
+ * Update one row, found by every column of its primary key. Returns one row per row changed, so the
+ * caller can tell when the row was not there any more.
+ */
 export function updateRowSql({ set, key, ...ref }: TableRef & { set: RowValues; key: RowValues }): string {
   const entries = Object.entries(set)
   if (!entries.length) throw new Error('Nothing to update.')
   const assignments = entries.map(([name, value]) => `${quoteIdent(name)} = ${quoteLiteral(value)}`).join(', ')
-  return `update ${qualified(ref)} set ${assignments} where ${whereKey(key)}`
+  return `update ${qualified(ref)} set ${assignments} where ${whereKey(key)} returning 1 as changed`
 }
 
-/** Delete one row, found by every column of its primary key. */
+/** Delete one row, found by every column of its primary key. Returns one row per row deleted. */
 export function deleteRowSql({ key, ...ref }: TableRef & { key: RowValues }): string {
-  return `delete from ${qualified(ref)} where ${whereKey(key)}`
+  return `delete from ${qualified(ref)} where ${whereKey(key)} returning 1 as changed`
 }
 
 /** Every schema in the database. */

@@ -58,7 +58,8 @@ function Account() {
         )}
       </div>
       <p className="text-sm text-muted-foreground">
-        Your access token is stored in this browser. Forgetting it also clears the saved project data.
+        Your access token is stored in this browser. Forgetting it also clears the saved project data. Your SQL
+        history and saved queries stay on this device; clear them from the SQL editor's Queries list.
       </p>
       <Button variant="outline" className="h-11 w-full sm:h-9 sm:w-fit" onClick={() => setConfirming(true)}>
         <LogOut aria-hidden />

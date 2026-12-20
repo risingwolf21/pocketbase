@@ -87,7 +87,7 @@ describe('useRows', () => {
 
 describe('useRowChange', () => {
   it('deletes a row by its key and refreshes the rows', async () => {
-    const sent = database((sql) => (sql.startsWith('select') ? [{ id: '1' }] : []))
+    const sent = database((sql) => (sql.startsWith('select') ? [{ id: '1' }] : [{ changed: 1 }]))
     const table = { schema: 'public', table: 'people' }
     const { result } = renderHookWithClient(() => ({
       rows: useRows('r1', { ...table, columns: ['id'], sort: null, page: 0 }),
@@ -96,7 +96,15 @@ describe('useRowChange', () => {
     await waitFor(() => expect(result.current.rows.isSuccess).toBe(true))
 
     await act(() => result.current.change.mutateAsync({ kind: 'delete', key: { id: '1' } }))
-    expect(sent).toContain(`delete from "public"."people" where "id" = '1'`)
+    expect(sent).toContain(`delete from "public"."people" where "id" = '1' returning 1 as changed`)
     await waitFor(() => expect(sent.filter((s) => s.startsWith('select'))).toHaveLength(2))
+  })
+
+  it('fails when the row is gone, instead of reporting a change that did not happen', async () => {
+    database(() => [])
+    const { result } = renderHookWithClient(() => useRowChange('r1', { schema: 'public', table: 'people' }))
+    await expect(
+      act(() => result.current.mutateAsync({ kind: 'update', key: { id: '1' }, set: { name: 'x' } })),
+    ).rejects.toThrow(/not there any more/)
   })
 })
