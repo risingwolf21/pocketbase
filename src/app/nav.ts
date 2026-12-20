@@ -29,7 +29,7 @@ export const projectSections: ProjectSection[] = [
   { slug: 'advisors', label: 'Advisors', icon: ShieldCheck, ready: true },
   { slug: 'functions', label: 'Functions', icon: Zap, ready: true },
   { slug: 'auth', label: 'Auth', icon: Users, ready: true },
-  { slug: 'storage', label: 'Storage', icon: HardDrive, ready: false },
+  { slug: 'storage', label: 'Storage', icon: HardDrive, ready: true },
   { slug: 'branches', label: 'Branches', icon: GitBranch, ready: false },
   { slug: 'usage', label: 'Usage', icon: Gauge, ready: false },
 ]

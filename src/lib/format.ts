@@ -52,3 +52,16 @@ export function formatLogTime(timestamp: number, timeZone?: string): string {
   })
   return `${day}, ${time}`
 }
+
+/** A file size in binary units with at most one decimal: 1.5 KB, 10 MB. */
+export function formatBytes(bytes: number): string {
+  const units = ['B', 'KB', 'MB', 'GB', 'TB']
+  let value = bytes
+  let unit = 0
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024
+    unit++
+  }
+  const shown = unit === 0 ? String(value) : String(Number(value.toFixed(1)))
+  return `${shown} ${units[unit]}`
+}

@@ -8,7 +8,7 @@ import { API, server } from '@/test/msw'
 import { renderHookWithClient, withQueryClient } from '@/test/utils'
 import { dehydrateOptions } from '@/lib/query'
 import { saveToken } from '@/lib/settings'
-import { doNotPersist, useDataPlane } from './dataPlane'
+import { doNotPersist, useGetDataPlane } from './dataPlane'
 
 beforeEach(() => saveToken('sbp_test'))
 
@@ -25,8 +25,8 @@ function serveKeys(keys: unknown[] = [{ name: 'default', type: 'secret', api_key
   return seen
 }
 
-describe('useDataPlane', () => {
-  it('reveals the project keys and calls the project with its secret key', async () => {
+describe('useGetDataPlane', () => {
+  it('reveals the project keys once and calls the project with its secret key', async () => {
     const seen = serveKeys()
     let apikey: string | null = null
     server.use(
@@ -35,25 +35,18 @@ describe('useDataPlane', () => {
         return HttpResponse.json({ users: [] })
       }),
     )
-    const { result } = renderHookWithClient(() => useDataPlane('r1'))
-    await waitFor(() => expect(result.current.client).toBeDefined())
+    const { result } = renderHookWithClient(() => useGetDataPlane('r1'))
+    const client = await result.current()
+    await client.request('/auth/v1/admin/users')
+    await result.current()
     expect(seen).toEqual(['?reveal=true'])
-    await result.current.client!.request('/auth/v1/admin/users')
     expect(apikey).toBe(SECRET)
   })
 
   it('explains when the project has no key with full access', async () => {
     serveKeys([{ name: 'anon', type: 'legacy', api_key: 'eyJ.anon' }])
-    const { result } = renderHookWithClient(() => useDataPlane('r1'))
-    await waitFor(() => expect(result.current.error).toBeTruthy())
-    expect(result.current.client).toBeUndefined()
-    expect(result.current.error?.message).toMatch(/no secret or service_role key/i)
-  })
-
-  it('waits while disabled', () => {
-    const { result } = renderHookWithClient(() => useDataPlane('r1', { enabled: false }))
-    expect(result.current.client).toBeUndefined()
-    expect(result.current.isPending).toBe(true)
+    const { result } = renderHookWithClient(() => useGetDataPlane('r1'))
+    await expect(result.current()).rejects.toThrow(/no secret or service_role key/i)
   })
 })
 
@@ -63,7 +56,8 @@ describe('keeping the project key in memory only', () => {
     const { client, wrapper } = withQueryClient()
     const { result } = renderHook(
       () => {
-        const plane = useDataPlane('r1')
+        const getPlane = useGetDataPlane('r1')
+        const plane = useQuery({ queryKey: ['test-plane'], queryFn: async () => Boolean(await getPlane()), meta: doNotPersist })
         const users = useQuery({
           queryKey: ['projects', 'r1', 'auth', 'users'],
           queryFn: () => ({ users: [{ email: 'private@example.com' }] }),
@@ -75,7 +69,7 @@ describe('keeping the project key in memory only', () => {
       { wrapper },
     )
     await waitFor(() => {
-      expect(result.current.plane.client).toBeDefined()
+      expect(result.current.plane.data).toBe(true)
       expect(result.current.users.isSuccess).toBe(true)
       expect(result.current.buckets.isSuccess).toBe(true)
     })

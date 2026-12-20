@@ -1,5 +1,5 @@
-import { useCallback, useMemo } from 'react'
-import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCallback } from 'react'
+import { queryOptions, useQueryClient } from '@tanstack/react-query'
 import { ApiError, unwrap, type Api } from '../client'
 import { createDataPlane, pickServiceKey, type DataPlane, type ServiceKey } from '../dataPlane'
 import { useApi } from '../useApi'
@@ -38,15 +38,10 @@ function serviceKeyOptions(api: Api, ref: string) {
   })
 }
 
-/** A client for the project's own Auth and Storage APIs, once its key is in memory. */
-export function useDataPlane(ref: string, { enabled = true } = {}) {
-  const api = useApi()
-  const key = useQuery({ ...serviceKeyOptions(api, ref), enabled })
-  const client = useMemo<DataPlane | undefined>(() => (key.data ? createDataPlane(ref, key.data) : undefined), [ref, key.data])
-  return { client, error: key.error, isPending: !client && !key.error }
-}
-
-/** For query and mutation functions: resolves the client, fetching the key first if it is not in memory. */
+/**
+ * For query and mutation functions: resolves a client for the project's own Auth and Storage APIs,
+ * fetching the key first if it is not in memory yet.
+ */
 export function useGetDataPlane(ref: string): () => Promise<DataPlane> {
   const api = useApi()
   const queryClient = useQueryClient()
