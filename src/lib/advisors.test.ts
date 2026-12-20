@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Lint } from '@/api/types'
-import { affectedObject, countByLevel, groupByLevel } from './advisors'
+import { affectedObject, countByLevel, fixSql, groupByLevel } from './advisors'
 
 function lint(overrides: Partial<Lint>): Lint {
   return {
@@ -48,5 +48,21 @@ describe('affectedObject', () => {
   it('falls back to the entity, and to nothing for project-wide lints', () => {
     expect(affectedObject(lint({ metadata: { entity: 'Auth', type: 'auth' } }))).toEqual({ name: 'Auth', kind: 'auth' })
     expect(affectedObject(lint({ metadata: undefined }))).toBeNull()
+  })
+})
+
+describe('fixSql', () => {
+  it('enables row level security on the affected table, quoting its name', () => {
+    expect(fixSql(lint({ metadata: { schema: 'public', name: 'Order "items"', type: 'table' } }))).toBe(
+      'alter table "public"."Order ""items""" enable row level security;',
+    )
+    expect(fixSql(lint({ name: 'policy_exists_rls_disabled' }))).toBe(
+      'alter table "public"."orders" enable row level security;',
+    )
+  })
+
+  it('offers nothing when the fix needs judgement or the table is unknown', () => {
+    expect(fixSql(lint({ name: 'unused_index', metadata: { schema: 'public', name: 'orders_idx', type: 'table' } }))).toBeNull()
+    expect(fixSql(lint({ metadata: { entity: 'Auth' } }))).toBeNull()
   })
 })

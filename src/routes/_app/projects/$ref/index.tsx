@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { Check, Copy, Pause, Play, RotateCw, Trash2 } from 'lucide-react'
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
+import { Check, ChevronRight, Copy, Pause, Play, RotateCw, ShieldCheck, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useAdvisors } from '@/api/hooks/advisors'
 import {
   TRANSITIONAL_STATUSES,
   useDeleteProject,
@@ -27,6 +28,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { ConfirmByName } from '@/features/projects/ConfirmByName'
 import { isRunning } from '@/features/projects/status'
+import { countByLevel } from '@/lib/advisors'
 import { formatDate, regionName } from '@/lib/format'
 import { useOnline } from '@/lib/online'
 import { cn, phoneSheet } from '@/lib/utils'
@@ -53,6 +55,7 @@ function ProjectPage() {
       <ErrorNotice error={project.error} />
       <Details project={project.data} />
       <Health project={project.data} />
+      <AdvisorSummary project={project.data} />
       <Actions project={project.data} />
     </div>
   )
@@ -140,6 +143,52 @@ function Health({ project }: { project: Project }) {
       )}
     </section>
   )
+}
+
+/** Error and warning counts from both advisors, fetched only while this page is open and the project runs. */
+function AdvisorSummary({ project }: { project: Project }) {
+  const enabled = isRunning(project.status)
+  const security = useAdvisors(project.ref, 'security', { enabled })
+  const performance = useAdvisors(project.ref, 'performance', { enabled })
+  if (!enabled) return null
+
+  const loaded = security.data && performance.data
+  const counts = loaded ? countByLevel([...security.data!, ...performance.data!]) : null
+  const summary = !counts
+    ? security.error || performance.error
+      ? 'Open to see security and performance checks'
+      : 'Checking…'
+    : counts.ERROR + counts.WARN === 0
+      ? 'No errors or warnings'
+      : [counts.ERROR && plural(counts.ERROR, 'error'), counts.WARN && plural(counts.WARN, 'warning')]
+          .filter(Boolean)
+          .join(', ')
+
+  return (
+    <Link
+      to="/projects/$ref/advisors"
+      params={{ ref: project.ref }}
+      className="flex items-center gap-3 rounded-2xl border bg-card px-4 py-3 transition-colors hover:bg-muted/60 sm:px-5"
+    >
+      <ShieldCheck className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+      <span className="grid flex-1 gap-0.5">
+        <span className="font-medium">Advisors</span>
+        <span
+          className={cn(
+            'text-sm text-muted-foreground',
+            counts?.ERROR ? 'text-failed' : counts?.WARN ? 'text-changing' : undefined,
+          )}
+        >
+          {summary}
+        </span>
+      </span>
+      <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+    </Link>
+  )
+}
+
+function plural(n: number, word: string) {
+  return `${n} ${word}${n === 1 ? '' : 's'}`
 }
 
 type Pending = ProjectAction | 'delete' | null
