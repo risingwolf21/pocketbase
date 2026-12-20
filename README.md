@@ -1,1 +1,103 @@
-# pocketbase
+# Supadeck
+
+Supadeck is a phone-first web app for managing your own Supabase account through the
+[Supabase Management API](https://supabase.com/docs/reference/api). Install it to your home screen,
+paste a personal access token, and you can see your organisations and projects, check their health,
+and pause, restore, restart, create or delete projects.
+
+It runs entirely in your browser. There is no Supadeck server: your token is kept in the browser's
+local storage and sent only to the API base URL you configure.
+
+Live app: <https://risingwolf21.github.io/pocketbase/>
+
+The settled product decisions live in [docs/SPEC.md](docs/SPEC.md).
+
+## Run it locally
+
+Requires Node 22.
+
+```sh
+npm install
+npm run dev          # http://localhost:5173/pocketbase/
+```
+
+Other scripts:
+
+| Script              | What it does                                                         |
+| ------------------- | -------------------------------------------------------------------- |
+| `npm test`          | Unit and component tests (Vitest, Testing Library, MSW)              |
+| `npm run typecheck` | `tsc --noEmit`                                                       |
+| `npm run lint`      | ESLint                                                               |
+| `npm run build`     | Production build into `dist/`, plus `404.html` for SPA deep links    |
+| `npm run test:e2e`  | Playwright smoke test against the built app (run `build` first)      |
+| `npm run gen:api`   | Regenerates `src/api/schema.d.ts` from the Management API OpenAPI spec |
+| `npm run icons`     | Regenerates the app icons in `public/`                               |
+
+The Playwright test uses Playwright's own Chromium (`npx playwright install chromium`). To use an
+installed Chrome instead, run `PW_CHANNEL=chrome npm run test:e2e`.
+
+## Create a scoped access token
+
+1. Open <https://supabase.com/dashboard/account/tokens>.
+2. Create a new token. If you can scope it, give it only the organisations and permissions you want
+   Supadeck to have. Set an expiry date.
+3. Copy the token (it starts with `sbp_`) and paste it into Supadeck's setup screen.
+
+Supadeck checks the token by calling `/v1/profile` before saving it. To remove it, open
+**Settings → Forget token**. That also clears the cached project data. Revoke the token on the
+Supabase page above if you no longer need it.
+
+## Deploy to GitHub Pages
+
+Every push to `main` (or `master`) runs `.github/workflows/deploy.yml`, which tests, builds and
+publishes `dist/` to GitHub Pages. Pull requests run `.github/workflows/ci.yml` (typecheck, lint,
+unit tests, build and the Playwright smoke test).
+
+One-time setup: in the repository, open **Settings → Pages** and set **Source** to **GitHub Actions**.
+
+The app is built with Vite `base: '/pocketbase/'`. The build copies `index.html` to `404.html` so
+deep links such as `/pocketbase/projects/<ref>` load the app instead of a GitHub 404 page.
+
+## If the browser blocks the API (CORS)
+
+Supadeck calls `https://api.supabase.com` directly. If your browser refuses those calls because of
+CORS, Supadeck shows "Could not reach the Management API". The fix is a tiny forwarder that adds CORS
+headers for the Supadeck origin, then pointing Supadeck at it under
+**Settings → API base URL** (the setup screen has the same option).
+
+`worker/` contains that forwarder as a Cloudflare Worker. It:
+
+- forwards `/v1/*` to `https://api.supabase.com`, passing your `Authorization` header through;
+- adds CORS headers only for the origin `https://risingwolf21.github.io` and refuses other origins;
+- answers `OPTIONS` preflight requests;
+- stores nothing and adds no credentials of its own.
+
+### Deploy the Worker
+
+You need a Cloudflare account. Deployment is manual; there is no workflow for it.
+
+```sh
+cd worker
+npx wrangler login
+npx wrangler deploy
+```
+
+Wrangler prints the Worker's URL, for example `https://supadeck-forwarder.<you>.workers.dev`.
+Paste that URL into **Settings → API base URL** in Supadeck.
+
+If you host Supadeck on a different origin, change `ALLOWED_ORIGIN` in `worker/src/index.ts` before
+deploying.
+
+## Project layout
+
+```
+src/
+  api/            typed Management API client, generated schema, TanStack Query hooks
+  app/nav.ts      per-project sections shown in the nav
+  components/     app shell, shared UI, shadcn/ui components in components/ui
+  features/       feature components (token setup, confirm dialogs, status mapping)
+  lib/            settings store, guardrails, query client, formatting helpers
+  routes/         TanStack Router file routes
+worker/           optional Cloudflare Worker forwarder
+e2e/              Playwright smoke test
+```
