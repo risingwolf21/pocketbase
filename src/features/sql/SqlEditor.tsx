@@ -33,6 +33,8 @@ const theme = EditorView.theme({
 export type SqlEditorHandle = {
   /** Replace the whole text, for queries loaded from history, saved queries or snippets. */
   setValue: (text: string) => void
+  /** The text as the editor holds it now, which can be ahead of the last onChange React has rendered. */
+  getValue: () => string | undefined
 }
 
 type Props = {
@@ -112,6 +114,7 @@ export function SqlEditor({ initialValue, onChange, onRun, label, handle }: Prop
       })
       editor.focus()
     },
+    getValue: () => view.current?.state.doc.toString(),
   }))
 
   return <div ref={host} className="min-w-0" />

@@ -143,10 +143,19 @@ test('run SQL, and confirm before running a destructive statement', async ({ pag
   await expect(page.getByText('1 row')).toBeVisible()
   await expect(page.getByRole('cell', { name: '42' })).toBeVisible()
 
-  // Playwright's synthetic keys after select-all scramble CodeMirror input, so replace the text with fill().
-  await editor.fill('drop table orders')
+  // Replace the text with CodeMirror's own select-all, then insert the new text in one input event.
+  // Not fill(): it selects through the DOM and inserts straight away, and CodeMirror only learns of a DOM
+  // selection on the next selectionchange event, so the insert sometimes landed at the old cursor and the
+  // text was appended ("select 42 as answerdrop table orders", which is not a DROP statement and runs
+  // without the guard). Not keyboard.type() either: per-key input into the Android-flavoured editor
+  // (Pixel 7 user agent) can reorder characters.
+  await editor.press('ControlOrMeta+a')
+  await page.keyboard.insertText('drop table orders')
+  await expect(editor).toHaveText('drop table orders')
   await page.getByRole('button', { name: 'Run', exact: true }).click()
-  await expect(page.getByRole('dialog')).toContainText('billing-prod')
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('billing-prod')
+  await expect(dialog).toContainText('drop table orders')
   await page.getByRole('button', { name: 'Cancel' }).click()
   await expect(page.getByRole('dialog')).toBeHidden()
 })

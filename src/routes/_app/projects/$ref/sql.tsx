@@ -63,9 +63,12 @@ function SqlPage() {
   return (
     <RunGuard projectName={projectName} onRun={execute}>
       {(request) => {
-        // Read-only queries cannot change anything, so they skip the confirmation.
+        // Read-only queries cannot change anything, so they skip the confirmation. The text comes from the
+        // editor itself: its onChange reaches React state in a later render, and a Run that lands first must
+        // not run (or skip the guard for) the previous text.
         const start = () => {
-          if (canRun) (readOnly ? execute : request)(sql)
+          const text = editor.current?.getValue() ?? sql
+          if (online && text.trim() && !run.isPending) (readOnly ? execute : request)(text)
         }
         return (
           <div className="grid gap-4">
