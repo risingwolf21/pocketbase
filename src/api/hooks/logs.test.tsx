@@ -63,6 +63,30 @@ describe('useLogs', () => {
     expect(result.current.error?.message).toBe('Syntax error near ilike')
   })
 
+  it('does not retry an error the logs service sends in the body, to save rate-limited requests', async () => {
+    const sent = logs(() => ({ error: 'Syntax error near ilike' }))
+    const { result } = renderHookWithClient(() =>
+      useLogs('r1', { filter: { source: 'postgres_logs' }, range: { preset: '15m' } }),
+    )
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(sent).toHaveLength(1)
+  })
+
+  it('retries a server failure once, not more', async () => {
+    let calls = 0
+    server.use(
+      http.get(`${API}/v1/projects/r1/analytics/endpoints/logs`, () => {
+        calls += 1
+        return HttpResponse.json({ message: 'Bad gateway' }, { status: 502 })
+      }),
+    )
+    const { result } = renderHookWithClient(() =>
+      useLogs('r1', { filter: { source: 'postgres_logs' }, range: { preset: '15m' } }),
+    )
+    await waitFor(() => expect(result.current.isError).toBe(true), { timeout: 5000 })
+    expect(calls).toBe(2)
+  })
+
   it('refreshes on its own only while live', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const sent = logs(() => ({ result: [] }))

@@ -33,6 +33,10 @@ export function useLogs(ref: string, { filter, range, live = false }: { filter: 
     placeholderData: keepPreviousData,
     refetchInterval: live ? LIVE_INTERVAL_MS : false,
     refetchOnWindowFocus: false,
+    // At most one retry, and only for failures that may pass on a second try. An error the logs service
+    // sends in the body (bad SQL, too wide a window) fails the same way again and would only spend quota.
+    retry: (count, error) =>
+      count < 1 && error instanceof ApiError && (error.kind === 'network' || (error.status ?? 0) >= 500),
     // Old windows are rarely revisited; do not let them pile up in the persisted cache.
     gcTime: 30 * 60_000,
     queryFn: async (): Promise<LogEntry[]> => {
