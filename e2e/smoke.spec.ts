@@ -14,6 +14,16 @@ const project = {
   database: { host: 'db.abcdefghijklmnopqrst.supabase.co', version: '17.4', postgres_engine: '17', release_channel: 'ga' },
 }
 
+const branchBase = {
+  parent_project_ref: project.ref,
+  is_default: false,
+  persistent: false,
+  status: 'MIGRATIONS_PASSED',
+  created_at: '2026-12-01T00:00:00Z',
+  updated_at: '2026-12-01T00:00:00Z',
+  with_data: false,
+}
+
 async function mockApi(page: Page) {
   await page.route(`${API}/v1/**`, async (route) => {
     const url = new URL(route.request().url())
@@ -96,6 +106,32 @@ async function mockApi(page: Page) {
         ])
       case `/v1/projects/${project.ref}/functions/send-email/body`:
         return route.fulfill({ contentType: 'text/plain', body: 'Deno.serve(() => new Response("sent"))' })
+      case `/v1/projects/${project.ref}/branches`:
+        return json([
+          { ...branchBase, id: 'b-main', name: 'main', project_ref: project.ref, is_default: true, persistent: true },
+          { ...branchBase, id: 'b-feat', name: 'feature-x', project_ref: 'featurerefxxxxxxxxxx', git_branch: 'feature/x' },
+        ])
+      case '/v1/branches/featurerefxxxxxxxxxx/diff':
+        return route.fulfill({ contentType: 'text/plain', body: 'alter table public.orders add column note text;' })
+      case `/v1/projects/${project.ref}/analytics/endpoints/usage.api-counts`:
+        return json({
+          result: [0, 1, 2, 3].map((i) => ({
+            timestamp: new Date(Date.now() - (3 - i) * 3_600_000).toISOString(),
+            total_rest_requests: 100 * (i + 1),
+            total_auth_requests: 10,
+            total_storage_requests: 0,
+            total_realtime_requests: 0,
+          })),
+        })
+      case `/v1/projects/${project.ref}/analytics/endpoints/usage.api-requests-count`:
+        return json({ result: [{ count: 12_900 }] })
+      case `/v1/projects/${project.ref}/config/disk/util`:
+        return json({
+          timestamp: new Date().toISOString(),
+          metrics: { fs_size_bytes: 8 * 1024 ** 3, fs_used_bytes: 2 * 1024 ** 3, fs_avail_bytes: 6 * 1024 ** 3 },
+        })
+      case `/v1/projects/${project.ref}/config/disk`:
+        return json({ attributes: { type: 'gp3', size_gb: 8, iops: 3000, throughput_mibps: 125 } })
       default:
         return route.fulfill({ status: 404, json: { message: 'not mocked' } })
     }
@@ -124,11 +160,11 @@ test('connect a token, see the project and guard pausing it', async ({ page }) =
   await expect(confirm).toBeEnabled()
 })
 
-test('deep links to a coming-soon section load', async ({ page }) => {
+test('an unknown project section says the page is not found', async ({ page }) => {
   await mockApi(page)
   await page.addInitScript(() => localStorage.setItem('supadeck.token', 'sbp_smoke'))
-  await page.goto(`./projects/${project.ref}/branches`)
-  await expect(page.getByRole('heading', { name: 'Branches is coming soon' })).toBeVisible()
+  await page.goto(`./projects/${project.ref}/nope`)
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
 })
 
 test('run SQL, and confirm before running a destructive statement', async ({ page }) => {
@@ -199,4 +235,32 @@ test('open an edge function and read its source', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'send-email' })).toBeVisible()
   await expect(page.getByText('Deno.serve(() => new Response("sent"))')).toBeVisible()
   await expect(page.getByRole('switch', { name: 'Verify JWT' })).toHaveAttribute('aria-checked', 'true')
+})
+
+test('open a preview branch, read its diff and guard deleting it', async ({ page }) => {
+  await mockApi(page)
+  await page.addInitScript(() => localStorage.setItem('supadeck.token', 'sbp_smoke'))
+  await page.goto(`./projects/${project.ref}/branches`)
+  await page.getByRole('button', { name: /feature-x/ }).click()
+  await expect(page.getByRole('heading', { name: 'feature-x' })).toBeVisible()
+  await page.getByRole('button', { name: 'Show diff' }).click()
+  await expect(page.getByText('alter table public.orders add column note text;')).toBeVisible()
+  await page.getByRole('button', { name: 'Delete branch' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('button', { name: 'Delete' })).toBeDisabled()
+  await dialog.getByLabel(/to confirm/).fill('feature-x')
+  await expect(dialog.getByRole('button', { name: 'Delete' })).toBeEnabled()
+})
+
+test('see API usage, disk and the billing link', async ({ page }) => {
+  await mockApi(page)
+  await page.addInitScript(() => localStorage.setItem('supadeck.token', 'sbp_smoke'))
+  await page.goto(`./projects/${project.ref}/usage`)
+  await expect(page.getByText('1,040')).toBeVisible()
+  await expect(page.getByText('12.9K')).toBeVisible()
+  await expect(page.getByRole('meter', { name: 'Disk used' })).toHaveAttribute('aria-valuenow', '25')
+  await expect(page.getByRole('link', { name: 'Open billing' })).toHaveAttribute(
+    'href',
+    'https://supabase.com/dashboard/org/acme/billing',
+  )
 })

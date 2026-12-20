@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, useParams } from '@tanstack/react-router'
 import { LayoutGrid, Plus, Settings, WifiOff } from 'lucide-react'
-import { overviewSection, projectSections } from '@/app/nav'
+import { overviewSection, projectSections, sectionPath } from '@/app/nav'
 import { useOnline } from '@/lib/online'
 import { cn } from '@/lib/utils'
 import { Wordmark } from './Logo'
@@ -42,9 +42,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             {projectSections.map((section) => (
               <Link
                 key={section.slug}
-                to="/projects/$ref/$section"
-                params={{ ref, section: section.slug }}
-                className={sidebarLink(!section.ready)}
+                to={sectionPath(section.slug)}
+                params={{ ref }}
+                className={sidebarLink()}
               >
                 <section.icon className="size-4" aria-hidden />
                 {section.label}
@@ -93,10 +93,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   )
 }
 
-function sidebarLink(muted = false) {
+function sidebarLink() {
   return cn(
     'flex h-9 items-center gap-3 rounded-lg px-3 text-sm font-medium text-foreground/80 transition-colors hover:bg-muted hover:text-foreground',
     'data-[status=active]:bg-accent data-[status=active]:text-accent-foreground',
-    muted && 'text-muted-foreground',
   )
 }
