@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useOnline } from '@/lib/online'
+import { bottomSheet } from '@/lib/utils'
 
 /** Sends the project's invite email to a new user. */
 export function InviteSheet({ projectRef, open, onOpenChange }: { projectRef: string; open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -16,7 +17,7 @@ export function InviteSheet({ projectRef, open, onOpenChange }: { projectRef: st
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="mx-auto max-h-[85dvh] w-full max-w-2xl gap-0 rounded-t-2xl pb-[env(safe-area-inset-bottom)]"
+        className={bottomSheet}
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <SheetHeader>

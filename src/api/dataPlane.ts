@@ -1,4 +1,4 @@
-import { ApiError, messageFrom, retryAfter } from './client'
+import { ApiError, messageFrom, rateLimited } from './client'
 import type { ApiKey } from './types'
 
 /**
@@ -76,16 +76,7 @@ export function createDataPlane(ref: string, { key, kind }: ServiceKey): DataPla
 
 async function errorFor(response: Response): Promise<ApiError> {
   const { status } = response
-  if (status === 429) {
-    const seconds = retryAfter(response.headers)
-    return new ApiError(
-      'rate_limited',
-      seconds === undefined
-        ? 'Too many requests. Wait a minute and try again.'
-        : `Too many requests. Try again in ${seconds} ${seconds === 1 ? 'second' : 'seconds'}.`,
-      { status, retryAfterSeconds: seconds },
-    )
-  }
+  if (status === 429) return rateLimited(response.headers)
   // Never 'unauthorized': that kind makes Supadeck forget the Management API token, which is not at fault.
   if (status === 401) {
     return new ApiError('http', 'The project rejected its service key. Try again to fetch the current one.', { status })

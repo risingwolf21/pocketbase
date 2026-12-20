@@ -9,6 +9,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { ConfirmByName } from '@/features/projects/ConfirmByName'
 import { ToneBadge } from '@/features/logs/LogDetail'
 import { useOnline } from '@/lib/online'
+import { bottomSheet } from '@/lib/utils'
 
 /** What to call a user: email, else phone, else (anonymous users) the id. */
 export function userLabel(user: AuthUser): string {
@@ -33,7 +34,7 @@ export function UserSheet({
     <Sheet open={user !== null} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="mx-auto max-h-[85dvh] w-full max-w-2xl gap-0 rounded-t-2xl pb-[env(safe-area-inset-bottom)]"
+        className={bottomSheet}
       >
         {user && <UserDetail projectRef={projectRef} user={user} onClose={() => onOpenChange(false)} />}
       </SheetContent>

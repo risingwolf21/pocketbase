@@ -4,7 +4,7 @@ import { CopyButton } from '@/components/CopyButton'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { formatLogTime } from '@/lib/format'
 import { LOG_SOURCES, type LogSourceId, type Tone } from '@/lib/logs'
-import { cn } from '@/lib/utils'
+import { bottomSheet, cn } from '@/lib/utils'
 
 const toneClass: Record<Tone, string> = {
   error: 'border-failed/30 bg-failed/10 text-failed',
@@ -37,7 +37,7 @@ export function LogDetail({
     <Sheet open={entry !== null} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="mx-auto max-h-[85dvh] w-full max-w-2xl gap-0 rounded-t-2xl pb-[env(safe-area-inset-bottom)]"
+        className={bottomSheet}
       >
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2 text-xl tracking-tight">

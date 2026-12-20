@@ -51,14 +51,7 @@ export async function unwrap<T>(
   if (response.status === 401) {
     throw new ApiError('unauthorized', 'Your access token was rejected. Paste a new one.', { status: 401 })
   }
-  if (response.status === 429) {
-    const retryAfterSeconds = retryAfter(response.headers)
-    const message =
-      retryAfterSeconds === undefined
-        ? 'Too many requests. Wait a minute and try again.'
-        : `Too many requests. Try again in ${retryAfterSeconds} ${retryAfterSeconds === 1 ? 'second' : 'seconds'}.`
-    throw new ApiError('rate_limited', message, { status: 429, retryAfterSeconds })
-  }
+  if (response.status === 429) throw rateLimited(response.headers)
   if (!response.ok) {
     throw new ApiError('http', messageFrom(error) ?? `Request failed (${response.status}).`, {
       status: response.status,
@@ -80,7 +73,17 @@ export function messageFrom(error: unknown): string | undefined {
   return undefined
 }
 
-export function retryAfter(headers: Headers): number | undefined {
+/** The error for a 429 response, saying how long to wait when the server says. */
+export function rateLimited(headers: Headers): ApiError {
+  const retryAfterSeconds = retryAfter(headers)
+  const message =
+    retryAfterSeconds === undefined
+      ? 'Too many requests. Wait a minute and try again.'
+      : `Too many requests. Try again in ${retryAfterSeconds} ${retryAfterSeconds === 1 ? 'second' : 'seconds'}.`
+  return new ApiError('rate_limited', message, { status: 429, retryAfterSeconds })
+}
+
+function retryAfter(headers: Headers): number | undefined {
   const value = headers.get('retry-after')
   if (!value) return undefined
   const seconds = Number(value)

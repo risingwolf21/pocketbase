@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { timeAgo } from '@/lib/format'
-import { cn } from '@/lib/utils'
+import { bottomSheet, cn } from '@/lib/utils'
 import { clearHistory, deleteSaved, useHistory, useSaved } from './history'
 
 type Tab = 'history' | 'saved' | 'snippets'
@@ -43,7 +43,7 @@ export function Library({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="mx-auto max-h-[85dvh] w-full max-w-2xl gap-0 rounded-t-2xl pb-[env(safe-area-inset-bottom)]"
+        className={bottomSheet}
       >
         <SheetHeader className="pb-2">
           <SheetTitle className="text-xl tracking-tight">Queries</SheetTitle>

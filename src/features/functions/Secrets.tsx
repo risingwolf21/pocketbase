@@ -13,6 +13,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { Skeleton } from '@/components/ui/skeleton'
 import { timeAgo } from '@/lib/format'
 import { useOnline } from '@/lib/online'
+import { bottomSheet } from '@/lib/utils'
 
 /** Edge function secrets: names only. Values can be set but are never shown. */
 export function Secrets({ projectRef }: { projectRef: string }) {
@@ -83,7 +84,7 @@ export function Secrets({ projectRef }: { projectRef: string }) {
       <Sheet open={editing !== null} onOpenChange={(o) => !o && setEditing(null)}>
         <SheetContent
           side="bottom"
-          className="mx-auto max-h-[85dvh] w-full max-w-2xl gap-0 rounded-t-2xl pb-[env(safe-area-inset-bottom)]"
+          className={bottomSheet}
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
           <SheetHeader>
