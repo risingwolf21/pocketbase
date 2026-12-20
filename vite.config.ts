@@ -26,7 +26,7 @@ export default defineConfig({
         name: 'Supadeck',
         short_name: 'Supadeck',
         description: 'Manage your Supabase projects from your phone.',
-        theme_color: '#4338ca',
+        theme_color: '#2e4bda',
         background_color: '#fafafa',
         display: 'standalone',
         start_url: '/pocketbase/',

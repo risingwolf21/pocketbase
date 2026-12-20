@@ -1,0 +1,69 @@
+import { http, HttpResponse } from 'msw'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { API, server } from '@/test/msw'
+import { getSettings } from '@/lib/settings'
+import { TokenSetupForm } from './TokenSetupForm'
+
+describe('TokenSetupForm', () => {
+  it('links to the Supabase token page', () => {
+    render(<TokenSetupForm onSaved={() => {}} />)
+    expect(screen.getByRole('link', { name: /create a token/i })).toHaveAttribute(
+      'href',
+      'https://supabase.com/dashboard/account/tokens',
+    )
+  })
+
+  it('checks the token against the API, saves it and reports who it belongs to', async () => {
+    let auth: string | null = null
+    server.use(
+      http.get(`${API}/v1/profile`, ({ request }) => {
+        auth = request.headers.get('authorization')
+        return HttpResponse.json({ gotrue_id: 'u1', primary_email: 'me@example.com', username: 'me' })
+      }),
+    )
+    const onSaved = vi.fn()
+    render(<TokenSetupForm onSaved={onSaved} />)
+
+    await userEvent.type(screen.getByLabelText(/access token/i), 'sbp_good')
+    await userEvent.click(screen.getByRole('button', { name: /connect/i }))
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith({ email: 'me@example.com', username: 'me' }))
+    expect(auth).toBe('Bearer sbp_good')
+    expect(getSettings().token).toBe('sbp_good')
+  })
+
+  it('explains a rejected token and does not save it', async () => {
+    server.use(http.get(`${API}/v1/profile`, () => new HttpResponse(null, { status: 401 })))
+    const onSaved = vi.fn()
+    render(<TokenSetupForm onSaved={onSaved} />)
+
+    await userEvent.type(screen.getByLabelText(/access token/i), 'sbp_bad')
+    await userEvent.click(screen.getByRole('button', { name: /connect/i }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/rejected/i)
+    expect(onSaved).not.toHaveBeenCalled()
+    expect(getSettings().token).toBeNull()
+  })
+
+  it('can check the token through a custom API base URL', async () => {
+    server.use(
+      http.get('https://sb.example.workers.dev/v1/profile', () =>
+        HttpResponse.json({ gotrue_id: 'u1', primary_email: null, username: 'me' }),
+      ),
+    )
+    const onSaved = vi.fn()
+    render(<TokenSetupForm onSaved={onSaved} />)
+
+    await userEvent.click(screen.getByText(/use a different api base url/i))
+    const base = screen.getByLabelText(/api base url/i)
+    await userEvent.clear(base)
+    await userEvent.type(base, 'https://sb.example.workers.dev')
+    await userEvent.type(screen.getByLabelText(/access token/i), 'sbp_good')
+    await userEvent.click(screen.getByRole('button', { name: /connect/i }))
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled())
+    expect(getSettings().apiBaseUrl).toBe('https://sb.example.workers.dev')
+  })
+})
