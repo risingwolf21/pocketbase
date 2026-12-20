@@ -80,3 +80,11 @@ export function diskUsage(metrics: DiskMetrics) {
   const level: DiskLevel = ratio > 0.9 ? 'critical' : ratio > 0.75 ? 'warning' : 'ok'
   return { used, size, free: metrics.fs_avail_bytes, ratio, level }
 }
+
+/** A time on the chart's axis: the clock for windows up to a day, the date for longer ones. */
+export function axisTime(time: number, interval: UsageInterval, timeZone?: string): string {
+  const date = new Date(time)
+  return interval === '7day'
+    ? date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone })
+    : date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone })
+}

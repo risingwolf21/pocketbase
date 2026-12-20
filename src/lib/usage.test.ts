@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { apiCountSeries, compactNumber, diskUsage, niceTicks, serviceTotals } from './usage'
+import { apiCountSeries, axisTime, compactNumber, diskUsage, niceTicks, serviceTotals } from './usage'
 
 const row = (timestamp: string, rest = 0, auth = 0, storage = 0, realtime = 0) => ({
   timestamp,
@@ -76,5 +76,13 @@ describe('diskUsage', () => {
 
   it('does not divide by a zero size', () => {
     expect(diskUsage({ fs_size_bytes: 0, fs_used_bytes: 0, fs_avail_bytes: 0 }).ratio).toBe(0)
+  })
+})
+
+describe('axisTime', () => {
+  const t = Date.UTC(2026, 11, 20, 9, 5)
+  it('shows the clock for windows up to a day and the date for longer ones', () => {
+    expect(axisTime(t, '1day', 'UTC')).toMatch(/^09.05$/)
+    expect(axisTime(t, '7day', 'UTC')).toMatch(/Dec.*20|20.*Dec/)
   })
 })
