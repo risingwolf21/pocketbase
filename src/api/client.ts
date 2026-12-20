@@ -67,17 +67,20 @@ export async function unwrap<T>(
   return data as T
 }
 
-function messageFrom(error: unknown): string | undefined {
+/** The human-readable message in an error body. Covers the Management API, Auth (msg, error_description) and Storage. */
+export function messageFrom(error: unknown): string | undefined {
   if (typeof error === 'string' && error.trim()) return error
   if (error && typeof error === 'object') {
-    const { message, error: inner } = error as { message?: unknown; error?: unknown }
-    if (typeof message === 'string' && message) return message
-    if (typeof inner === 'string' && inner) return inner
+    const body = error as Record<string, unknown>
+    for (const field of ['message', 'msg', 'error_description', 'error']) {
+      const value = body[field]
+      if (typeof value === 'string' && value) return value
+    }
   }
   return undefined
 }
 
-function retryAfter(headers: Headers): number | undefined {
+export function retryAfter(headers: Headers): number | undefined {
   const value = headers.get('retry-after')
   if (!value) return undefined
   const seconds = Number(value)

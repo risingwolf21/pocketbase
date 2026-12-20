@@ -1,4 +1,4 @@
-import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
+import { MutationCache, QueryCache, QueryClient, defaultShouldDehydrateQuery } from '@tanstack/react-query'
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister'
 import { removeOldestQuery } from '@tanstack/react-query-persist-client'
 import { ApiError } from '@/api/client'
@@ -42,8 +42,16 @@ export function createQueryClient() {
   return client
 }
 
-/** Never persist mutations: their variables can hold secrets such as a new project's database password. */
-export const dehydrateOptions = { shouldDehydrateMutation: () => false }
+/**
+ * Never persist mutations: their variables can hold secrets such as a new project's database password.
+ * Never persist queries marked `meta: { persist: false }` either: the project's secret key and data read
+ * with it that should not outlive the session (see api/hooks/dataPlane.ts).
+ */
+export const dehydrateOptions = {
+  shouldDehydrateMutation: () => false,
+  shouldDehydrateQuery: (query: Parameters<typeof defaultShouldDehydrateQuery>[0]) =>
+    query.meta?.persist !== false && defaultShouldDehydrateQuery(query),
+}
 
 export const persister = createSyncStoragePersister({
   storage: typeof window === 'undefined' ? undefined : window.localStorage,
