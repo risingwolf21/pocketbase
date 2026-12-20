@@ -126,7 +126,12 @@ export function useProjectAction(ref: string) {
       else if (action === 'restore') await unwrap(api.POST('/v1/projects/{ref}/restore', options))
       else await unwrap(api.POST('/v1/projects/{ref}/restart', options))
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.project(ref) }),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.project(ref) }),
+        // The overview list shows status too.
+        queryClient.invalidateQueries({ queryKey: queryKeys.projects, exact: true }),
+      ]),
   })
 }
 

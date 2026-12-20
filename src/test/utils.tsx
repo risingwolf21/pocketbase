@@ -7,7 +7,7 @@ export function createTestQueryClient() {
   const client = createQueryClient()
   client.setDefaultOptions({
     queries: { ...client.getDefaultOptions().queries, retry: false },
-    mutations: { retry: false },
+    mutations: { ...client.getDefaultOptions().mutations, retry: false },
   })
   return client
 }

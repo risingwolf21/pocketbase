@@ -27,17 +27,29 @@ type Props = {
 }
 
 /** A dialog that only allows its action once the project name has been typed. */
-export function ConfirmByName({
-  open,
-  onOpenChange,
+export function ConfirmByName({ open, onOpenChange, title, description, ...form }: Props) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className={cn(phoneSheet, 'gap-5')}>
+        <DialogHeader className="text-left">
+          <DialogTitle className="text-xl tracking-tight">{title}</DialogTitle>
+          <DialogDescription className="text-base">{description}</DialogDescription>
+        </DialogHeader>
+        {/* Lives inside DialogContent, which unmounts on close, so the typed name never carries over. */}
+        <ConfirmForm {...form} onCancel={() => onOpenChange(false)} />
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function ConfirmForm({
   name,
-  title,
-  description,
   actionLabel,
   onConfirm,
+  onCancel,
   pending = false,
   destructive = true,
-}: Props) {
+}: Pick<Props, 'name' | 'actionLabel' | 'onConfirm' | 'pending' | 'destructive'> & { onCancel: () => void }) {
   const [typed, setTyped] = useState('')
   const inputId = useId()
   const ok = nameConfirmed(typed, name)
@@ -48,50 +60,36 @@ export function ConfirmByName({
   }
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) setTyped('')
-        onOpenChange(next)
-      }}
-    >
-      <DialogContent className={cn(phoneSheet, 'gap-5')}>
-        <DialogHeader className="text-left">
-          <DialogTitle className="text-xl tracking-tight">{title}</DialogTitle>
-          <DialogDescription className="text-base">{description}</DialogDescription>
-        </DialogHeader>
-        <form onSubmit={submit} className="grid gap-5">
-          <div className="grid gap-2">
-            <Label htmlFor={inputId} className="font-normal text-muted-foreground">
-              Type <span className="font-mono font-medium text-foreground">{name}</span> to confirm
-            </Label>
-            <Input
-              id={inputId}
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-              autoComplete="off"
-              autoCapitalize="off"
-              autoCorrect="off"
-              spellCheck={false}
-              className="h-11 font-mono text-base"
-            />
-          </div>
-          <DialogFooter className="gap-2 max-sm:flex-col-reverse">
-            <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              variant={destructive ? 'destructive' : 'default'}
-              className="h-11 sm:h-9"
-              disabled={!ok || pending}
-            >
-              {pending && <Loader2 className="animate-spin" aria-hidden />}
-              {actionLabel}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <form onSubmit={submit} className="grid gap-5">
+      <div className="grid gap-2">
+        <Label htmlFor={inputId} className="font-normal text-muted-foreground">
+          Type <span className="font-mono font-medium text-foreground">{name}</span> to confirm
+        </Label>
+        <Input
+          id={inputId}
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          autoComplete="off"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          className="h-11 font-mono text-base"
+        />
+      </div>
+      <DialogFooter className="gap-2 max-sm:flex-col-reverse">
+        <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button
+          type="submit"
+          variant={destructive ? 'destructive' : 'default'}
+          className="h-11 sm:h-9"
+          disabled={!ok || pending}
+        >
+          {pending && <Loader2 className="animate-spin" aria-hidden />}
+          {actionLabel}
+        </Button>
+      </DialogFooter>
+    </form>
   )
 }

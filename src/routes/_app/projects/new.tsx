@@ -105,7 +105,11 @@ function NewProjectPage() {
 
       <form onSubmit={onSubmit} className="grid gap-6" noValidate>
         <Field id="org" label="Organisation">
-          <NativeSelect id="org" className="h-11 text-base" value={orgSlug} onChange={(e) => setOrg(e.target.value)}>
+          <NativeSelect id="org" className="h-11 text-base" value={orgSlug} onChange={(e) => {
+              setOrg(e.target.value)
+              // Regions differ per organisation; fall back to the new one's recommendation.
+              setRegion('')
+            }}>
             {orgs.data?.map((o) => (
               <NativeSelectOption key={o.slug} value={o.slug}>
                 {o.name}

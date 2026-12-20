@@ -4,7 +4,15 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { API, server } from '@/test/msw'
 import { renderHookWithClient } from '@/test/utils'
 import { saveToken } from '@/lib/settings'
-import { queryKeys, useAvailableRegions, useCreateProject, useDeleteProject, useProject, useProjectAction } from './projects'
+import {
+  queryKeys,
+  useAvailableRegions,
+  useCreateProject,
+  useDeleteProject,
+  useProject,
+  useProjectAction,
+  useProjects,
+} from './projects'
 
 beforeEach(() => saveToken('sbp_test'))
 
@@ -104,5 +112,26 @@ describe('useAvailableRegions', () => {
     const { result } = renderHookWithClient(() => useAvailableRegions('acme'))
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(slug).toBe('acme')
+  })
+})
+
+describe('project actions and the overview list', () => {
+  it('refreshes the cached project list after an action, so the overview shows the new status', async () => {
+    let listStatus = 'ACTIVE_HEALTHY'
+    server.use(
+      http.get(`${API}/v1/projects/r1`, () => HttpResponse.json(project(listStatus))),
+      http.get(`${API}/v1/projects`, () => HttpResponse.json([project(listStatus)])),
+      http.post(`${API}/v1/projects/r1/pause`, () => {
+        listStatus = 'PAUSING'
+        return new HttpResponse(null, { status: 200 })
+      }),
+    )
+    const { result } = renderHookWithClient(() => ({
+      list: useProjects(),
+      action: useProjectAction('r1'),
+    }))
+    await waitFor(() => expect(result.current.list.data?.[0]?.status).toBe('ACTIVE_HEALTHY'))
+    await act(() => result.current.action.mutateAsync('pause'))
+    await waitFor(() => expect(result.current.list.data?.[0]?.status).toBe('PAUSING'))
   })
 })

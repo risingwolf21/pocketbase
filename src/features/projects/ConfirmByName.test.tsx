@@ -39,3 +39,24 @@ describe('ConfirmByName', () => {
     expect(onConfirm).not.toHaveBeenCalled()
   })
 })
+
+describe('ConfirmByName reopening', () => {
+  it('clears the typed name when closed with Cancel and opened again', async () => {
+    const props = {
+      onOpenChange: () => {},
+      name: 'billing-prod',
+      title: 'Pause billing-prod?',
+      description: 'Stops it.',
+      actionLabel: 'Pause project',
+      onConfirm: () => {},
+    }
+    const { rerender } = render(<ConfirmByName open {...props} />)
+    await userEvent.type(screen.getByLabelText(/type billing-prod to confirm/i), 'billing-prod')
+    expect(screen.getByRole('button', { name: 'Pause project' })).toBeEnabled()
+
+    rerender(<ConfirmByName open={false} {...props} />)
+    rerender(<ConfirmByName open {...props} />)
+    expect(screen.getByLabelText(/type billing-prod to confirm/i)).toHaveValue('')
+    expect(screen.getByRole('button', { name: 'Pause project' })).toBeDisabled()
+  })
+})

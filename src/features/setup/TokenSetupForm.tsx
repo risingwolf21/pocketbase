@@ -4,7 +4,7 @@ import { ApiError, createApi, unwrap } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { getSettings, saveToken, setApiBaseUrl } from '@/lib/settings'
+import { DEFAULT_API_BASE_URL, getSettings, normalizeApiBaseUrl, saveToken, setApiBaseUrl } from '@/lib/settings'
 
 export const TOKENS_URL = 'https://supabase.com/dashboard/account/tokens'
 
@@ -24,9 +24,17 @@ export function TokenSetupForm({ onSaved }: { onSaved: (profile: Saved) => void 
       setError('Paste your access token first.')
       return
     }
+    let checkedBaseUrl: string
+    try {
+      // Validate before the token is sent anywhere, so it never goes to a plain-http or malformed URL.
+      checkedBaseUrl = normalizeApiBaseUrl(baseUrl) ?? DEFAULT_API_BASE_URL
+    } catch (e) {
+      setError((e as Error).message)
+      return
+    }
     setChecking(true)
     try {
-      const api = createApi({ baseUrl: baseUrl.trim() || getSettings().apiBaseUrl, token: value })
+      const api = createApi({ baseUrl: checkedBaseUrl, token: value })
       const profile = await unwrap(api.GET('/v1/profile'))
       setApiBaseUrl(baseUrl)
       saveToken(value)

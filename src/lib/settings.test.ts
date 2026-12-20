@@ -1,5 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
-import { DEFAULT_API_BASE_URL, forgetToken, getSettings, saveToken, setApiBaseUrl, subscribe } from './settings'
+import {
+  DEFAULT_API_BASE_URL,
+  forgetToken,
+  getSettings,
+  normalizeApiBaseUrl,
+  saveToken,
+  setApiBaseUrl,
+  subscribe,
+} from './settings'
 
 describe('settings store', () => {
   it('starts with no token and the default API base URL', () => {
@@ -52,5 +60,15 @@ describe('API base URL', () => {
     expect(() => setApiBaseUrl('ftp://nope')).toThrow('Enter a URL that starts with https://')
     expect(() => setApiBaseUrl('not a url')).toThrow('Enter a URL that starts with https://')
     expect(getSettings().apiBaseUrl).toBe(DEFAULT_API_BASE_URL)
+  })
+})
+
+describe('normalizeApiBaseUrl', () => {
+  it('refuses plain http except for localhost, and URLs with a query or fragment', () => {
+    expect(() => normalizeApiBaseUrl('http://proxy.example.com')).toThrow()
+    expect(normalizeApiBaseUrl('http://localhost:8787/')).toBe('http://localhost:8787')
+    expect(() => normalizeApiBaseUrl('https://proxy.example.com/?x=1')).toThrow()
+    expect(() => normalizeApiBaseUrl('https://proxy.example.com/#x')).toThrow()
+    expect(normalizeApiBaseUrl('   ')).toBeNull()
   })
 })

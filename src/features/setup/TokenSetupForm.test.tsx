@@ -67,3 +67,29 @@ describe('TokenSetupForm', () => {
     expect(getSettings().apiBaseUrl).toBe('https://sb.example.workers.dev')
   })
 })
+
+describe('TokenSetupForm base URL check', () => {
+  it('never sends the token to a plain-http base URL', async () => {
+    let called = false
+    server.use(
+      http.get('http://proxy.example.com/v1/profile', () => {
+        called = true
+        return HttpResponse.json({ gotrue_id: 'u1', primary_email: null, username: 'me' })
+      }),
+    )
+    const onSaved = vi.fn()
+    render(<TokenSetupForm onSaved={onSaved} />)
+
+    await userEvent.click(screen.getByText(/use a different api base url/i))
+    const base = screen.getByLabelText(/api base url/i)
+    await userEvent.clear(base)
+    await userEvent.type(base, 'http://proxy.example.com')
+    await userEvent.type(screen.getByLabelText(/access token/i), 'sbp_good')
+    await userEvent.click(screen.getByRole('button', { name: /connect/i }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/https/)
+    expect(called).toBe(false)
+    expect(onSaved).not.toHaveBeenCalled()
+    expect(getSettings().token).toBeNull()
+  })
+})

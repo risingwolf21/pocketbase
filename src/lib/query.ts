@@ -21,7 +21,9 @@ export function createQueryClient() {
           return count < 2
         },
       },
-      mutations: { retry: false },
+      // No offline action queue: a mutation started without a network fails at once instead of pausing
+      // and replaying later.
+      mutations: { retry: false, networkMode: 'always' },
     },
   })
 
@@ -29,12 +31,18 @@ export function createQueryClient() {
   let token = getSettings().token
   subscribe(() => {
     const next = getSettings().token
-    if (token && next !== token) client.clear()
+    if (token && next !== token) {
+      client.clear()
+      void persister.removeClient()
+    }
     token = next
   })
 
   return client
 }
+
+/** Never persist mutations: their variables can hold secrets such as a new project's database password. */
+export const dehydrateOptions = { shouldDehydrateMutation: () => false }
 
 export const persister = createSyncStoragePersister({
   storage: typeof window === 'undefined' ? undefined : window.localStorage,

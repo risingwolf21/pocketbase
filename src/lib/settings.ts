@@ -30,14 +30,13 @@ export function forgetToken() {
   notify()
 }
 
-/** Set the Management API base URL. An empty value restores the default. */
-export function setApiBaseUrl(input: string) {
+/**
+ * Check a Management API base URL and return it without a trailing slash, or null for "use the default".
+ * Only https is accepted (http only for localhost), so the token is never sent in clear text.
+ */
+export function normalizeApiBaseUrl(input: string): string | null {
   const value = input.trim()
-  if (!value) {
-    localStorage.removeItem(API_BASE_KEY)
-    notify()
-    return
-  }
+  if (!value) return null
   let url: URL
   try {
     url = new URL(value)
@@ -48,7 +47,17 @@ export function setApiBaseUrl(input: string) {
   if (url.protocol !== 'https:' && !(isLocal && url.protocol === 'http:')) {
     throw new Error('Enter a URL that starts with https://')
   }
-  localStorage.setItem(API_BASE_KEY, value.replace(/\/+$/, ''))
+  if (url.username || url.password || url.search || url.hash) {
+    throw new Error('Enter just the base URL, without a query, fragment or credentials.')
+  }
+  return value.replace(/\/+$/, '')
+}
+
+/** Set the Management API base URL. An empty value restores the default. */
+export function setApiBaseUrl(input: string) {
+  const value = normalizeApiBaseUrl(input)
+  if (value === null) localStorage.removeItem(API_BASE_KEY)
+  else localStorage.setItem(API_BASE_KEY, value)
   notify()
 }
 
