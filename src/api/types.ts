@@ -13,3 +13,5 @@ export type CreateProjectBody = Pick<
 >
 export type InstanceSize = NonNullable<CreateProjectBody['desired_instance_size']>
 export type Profile = Schemas['V1ProfileResponse_Output']
+export type Lint = Schemas['V1ProjectAdvisorsResponse_Output']['lints'][number]
+export type LintLevel = Lint['level']
