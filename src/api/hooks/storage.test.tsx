@@ -100,4 +100,38 @@ describe('object mutations', () => {
     expect(body).toEqual({ prefixes: ['users/a.txt'] })
     expect(client.getQueryData(key)).toEqual([])
   })
+
+  it.each([
+    ['a dot-dot folder', 'users/../'],
+    ['an empty folder name', 'users//'],
+  ])('refuses to upload into a path with %s, which would address another URL', async (_case, prefix) => {
+    let called = false
+    server.use(
+      http.all(`${STORAGE}/*`, () => {
+        called = true
+        return HttpResponse.json({})
+      }),
+    )
+    const { result } = renderHookWithClient(() => useUploadObject('r1', 'avatars'))
+    await expect(act(() => result.current.mutateAsync({ prefix, file: new File(['x'], 'a.txt') }))).rejects.toThrow(/not a valid path/)
+    expect(called).toBe(false)
+  })
+
+  it('refuses a bucket named ..', async () => {
+    const { result } = renderHookWithClient(() => useDownloadObject('r1', '..'))
+    await expect(act(() => result.current.mutateAsync('a.txt'))).rejects.toThrow(/not a valid path/)
+  })
+
+  it.each(['', 'users/'])('never sends a delete for a folder or empty path (%j)', async (path) => {
+    let called = false
+    server.use(
+      http.delete(`${STORAGE}/object/avatars`, () => {
+        called = true
+        return HttpResponse.json([])
+      }),
+    )
+    const { result } = renderHookWithClient(() => useDeleteObject('r1', 'avatars'))
+    await expect(act(() => result.current.mutateAsync(path))).rejects.toThrow(/single file/)
+    expect(called).toBe(false)
+  })
 })

@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { pathSegments } from '../dataPlane'
 import { doNotPersist, useGetDataPlane } from './dataPlane'
 
 /** A user as the project's Auth admin API returns it (the fields Supadeck shows). */
@@ -72,7 +73,7 @@ export function useBanUser(ref: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async ({ id, ban }: { id: string; ban: boolean }) =>
-      (await plane()).request<AuthUser>(`/auth/v1/admin/users/${encodeURIComponent(id)}`, {
+      (await plane()).request<AuthUser>(`/auth/v1/admin/users/${pathSegments(id)}`, {
         method: 'PUT',
         json: { ban_duration: ban ? BAN_FOREVER : 'none' },
       }),
@@ -87,7 +88,7 @@ export function useDeleteUser(ref: string) {
   const plane = useGetDataPlane(ref)
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (id: string) => (await plane()).request(`/auth/v1/admin/users/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    mutationFn: async (id: string) => (await plane()).request(`/auth/v1/admin/users/${pathSegments(id)}`, { method: 'DELETE' }),
     onSuccess: (_data, id) => updateCachedUsers(queryClient, ref, (users) => users.filter((u) => u.id !== id)),
   })
 }

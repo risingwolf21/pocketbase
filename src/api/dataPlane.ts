@@ -12,6 +12,20 @@ export function projectUrl(ref: string): string {
   return `https://${ref}.supabase.co`
 }
 
+/**
+ * URL path segments, each percent-encoded. A segment that is empty, `.` or `..` is refused: URL parsing
+ * resolves dot segments even when encoded (`%2e%2e`), so `a/../b` would reach a different endpoint than
+ * the one named, and an empty segment would address an object whose name has a double slash.
+ */
+export function pathSegments(...segments: string[]): string {
+  for (const segment of segments) {
+    if (segment === '' || segment === '.' || segment === '..') {
+      throw new ApiError('http', `“${segments.join('/')}” is not a valid path: it has an empty, . or .. part.`, { status: 400 })
+    }
+  }
+  return segments.map(encodeURIComponent).join('/')
+}
+
 export type ServiceKey = { key: string; kind: 'secret' | 'service_role' }
 
 /** The key with full access from GET /api-keys?reveal=true: a new secret key, else the legacy service_role JWT. */
@@ -55,6 +69,8 @@ export function createDataPlane(ref: string, { key, kind }: ServiceKey): DataPla
     try {
       response = await fetch(target, {
         method,
+        // Users and private files are read with the secret key: keep them out of the browser's disk cache too.
+        cache: 'no-store',
         headers: { ...auth, ...(json !== undefined && { 'Content-Type': 'application/json' }), ...headers },
         body: json !== undefined ? JSON.stringify(json) : body,
       })

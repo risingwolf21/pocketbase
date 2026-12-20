@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { unwrap } from '../client'
+import { ApiError, unwrap } from '../client'
 import { useApi } from '../useApi'
+import { pathSegments } from '../dataPlane'
 import { useGetDataPlane } from './dataPlane'
 
 export type StorageEntry =
@@ -25,9 +26,9 @@ export const storageKeys = {
   objects: (ref: string, bucket: string, prefix: string) => ['projects', ref, 'storage', 'objects', bucket, prefix] as const,
 }
 
-/** An object path for a URL, keeping the slashes between folders. */
+/** An object path for a URL, keeping the slashes between folders. Throws for `.`, `..` or empty parts. */
 export function objectUrlPath(bucket: string, path: string) {
-  return [bucket, ...path.split('/')].map(encodeURIComponent).join('/')
+  return pathSegments(bucket, ...path.split('/'))
 }
 
 export function useBuckets(ref: string) {
@@ -50,7 +51,7 @@ export function useObjects(ref: string, bucket: string, prefix: string) {
   return useQuery({
     queryKey: storageKeys.objects(ref, bucket, prefix),
     queryFn: async (): Promise<StorageEntry[]> => {
-      const listed = await (await plane()).request<ListedObject[]>(`/storage/v1/object/list/${encodeURIComponent(bucket)}`, {
+      const listed = await (await plane()).request<ListedObject[]>(`/storage/v1/object/list/${pathSegments(bucket)}`, {
         method: 'POST',
         json: { prefix, limit: LIST_LIMIT, offset: 0, sortBy: { column: 'name', order: 'asc' } },
       })
@@ -102,8 +103,12 @@ export function useDeleteObject(ref: string, bucket: string) {
   const plane = useGetDataPlane(ref)
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (path: string) =>
-      (await plane()).request(`/storage/v1/object/${encodeURIComponent(bucket)}`, { method: 'DELETE', json: { prefixes: [path] } }),
+    mutationFn: async (path: string) => {
+      // One file only. An empty name or a folder path is a bug in the caller, not something to send.
+      if (!path || path.endsWith('/')) throw new ApiError('http', 'Only a single file can be deleted.', { status: 400 })
+      // Despite the name, Storage deletes the objects whose names equal these exactly, never a folder's contents.
+      return (await plane()).request(`/storage/v1/object/${pathSegments(bucket)}`, { method: 'DELETE', json: { prefixes: [path] } })
+    },
     onSuccess: (_data, path) =>
       queryClient.setQueriesData<StorageEntry[]>({ queryKey: storageKeys.bucket(ref, bucket) }, (entries) =>
         entries?.filter((e) => e.path !== path),

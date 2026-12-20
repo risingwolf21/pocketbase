@@ -2,7 +2,7 @@ import { http, HttpResponse } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
 import { server } from '@/test/msw'
 import { ApiError } from './client'
-import { createDataPlane, pickServiceKey, projectUrl } from './dataPlane'
+import { createDataPlane, pathSegments, pickServiceKey, projectUrl } from './dataPlane'
 
 const URL = 'https://r1.supabase.co'
 
@@ -19,6 +19,16 @@ async function errorFrom(p: Promise<unknown>): Promise<ApiError> {
 describe('projectUrl', () => {
   it('is the project subdomain on supabase.co', () => {
     expect(projectUrl('abcdefghijklmnopqrst')).toBe('https://abcdefghijklmnopqrst.supabase.co')
+  })
+})
+
+describe('pathSegments', () => {
+  it('encodes each segment and keeps the slashes between them', () => {
+    expect(pathSegments('my bucket', 'a?b', '#c%2e%2e')).toBe('my%20bucket/a%3Fb/%23c%252e%252e')
+  })
+
+  it.each([[['b', '..']], [['.', 'x']], [['b', '', 'x']]])('refuses dot and empty segments: %j', (segments) => {
+    expect(() => pathSegments(...segments)).toThrow(/not a valid path/)
   })
 })
 

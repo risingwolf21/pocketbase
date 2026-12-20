@@ -8,11 +8,17 @@ import { ObjectBrowser } from '@/features/storage/ObjectBrowser'
 
 type StorageSearch = { bucket?: string; path?: string }
 
+/** A bucket or folder name that can go in a URL path: not empty, `.` or `..`. */
+const isSegment = (name: string) => name !== '' && name !== '.' && name !== '..'
+
 export const Route = createFileRoute('/_app/projects/$ref/storage')({
   validateSearch: (search: Record<string, unknown>): StorageSearch => {
-    const bucket = typeof search.bucket === 'string' && search.bucket ? search.bucket : undefined
-    // A folder path ends with a slash; anything else is ignored.
-    const path = bucket && typeof search.path === 'string' && search.path.endsWith('/') ? search.path : undefined
+    const bucket = typeof search.bucket === 'string' && isSegment(search.bucket) ? search.bucket : undefined
+    // A folder path ends with a slash, and each folder in it has a name; anything else is ignored.
+    const path =
+      bucket && typeof search.path === 'string' && search.path.endsWith('/') && search.path.slice(0, -1).split('/').every(isSegment)
+        ? search.path
+        : undefined
     return { bucket, path }
   },
   component: StoragePage,

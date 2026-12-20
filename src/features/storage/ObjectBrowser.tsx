@@ -48,7 +48,9 @@ export function ObjectBrowser({
   function save(entry: FileEntry) {
     download.mutate(entry.path, {
       onSuccess: (blob) => {
-        const url = URL.createObjectURL(blob)
+        // A blob: URL has the app's origin. Typed as the object's own type (HTML, SVG), a browser that
+        // ignores `download` and opens it would run the file's scripts next to the saved access token.
+        const url = URL.createObjectURL(new Blob([blob], { type: 'application/octet-stream' }))
         const link = document.createElement('a')
         link.href = url
         link.download = entry.name
