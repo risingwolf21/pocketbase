@@ -37,3 +37,18 @@ const REGIONS: Record<string, string> = {
 export function regionName(code: string): string {
   return REGIONS[code] ?? code
 }
+
+/** A log line's time: day plus 24-hour clock to the millisecond, in the browser's zone unless one is given. */
+export function formatLogTime(timestamp: number, timeZone?: string): string {
+  const date = new Date(timestamp)
+  const day = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone })
+  const time = date.toLocaleTimeString(undefined, {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    fractionalSecondDigits: 3,
+    hourCycle: 'h23',
+    timeZone,
+  })
+  return `${day}, ${time}`
+}
