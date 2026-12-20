@@ -34,6 +34,22 @@ async function mockApi(page: Page) {
         return json(
           ['db', 'auth', 'rest', 'realtime', 'storage'].map((name) => ({ name, healthy: true, status: 'ACTIVE_HEALTHY' })),
         )
+      case `/v1/projects/${project.ref}/database/query`: {
+        const { query } = route.request().postDataJSON() as { query: string }
+        if (query.includes('from pg_namespace')) return route.fulfill({ status: 201, json: [{ name: 'public' }, { name: 'auth' }] })
+        if (query.includes('from pg_class')) return route.fulfill({ status: 201, json: [{ name: 'orders', kind: 'r', estimate: 2 }] })
+        if (query.includes('from pg_attribute'))
+          return route.fulfill({
+            status: 201,
+            json: [
+              { name: 'id', type: 'bigint', not_null: true, has_default: true, identity: 'd', generated: '', primary_key: true },
+              { name: 'total', type: 'numeric', not_null: false, has_default: false, identity: '', generated: '', primary_key: false },
+            ],
+          })
+        if (query.startsWith('select "id"::text'))
+          return route.fulfill({ status: 201, json: [{ id: '1', total: '9.50' }, { id: '2', total: null }] })
+        return route.fulfill({ status: 201, json: [{ answer: 42 }] })
+      }
       default:
         return route.fulfill({ status: 404, json: { message: 'not mocked' } })
     }
@@ -67,4 +83,34 @@ test('deep links to a coming-soon section load', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('supadeck.token', 'sbp_smoke'))
   await page.goto(`./projects/${project.ref}/logs`)
   await expect(page.getByRole('heading', { name: 'Logs is coming soon' })).toBeVisible()
+})
+
+test('run SQL, and confirm before running a destructive statement', async ({ page }) => {
+  await mockApi(page)
+  await page.addInitScript(() => localStorage.setItem('supadeck.token', 'sbp_smoke'))
+  await page.goto(`./projects/${project.ref}/sql`)
+
+  const editor = page.getByRole('textbox', { name: 'SQL query' })
+  await editor.click()
+  await page.keyboard.type('select 42 as answer')
+  await page.getByRole('button', { name: 'Run', exact: true }).click()
+  await expect(page.getByText('1 row')).toBeVisible()
+  await expect(page.getByRole('cell', { name: '42' })).toBeVisible()
+
+  // Playwright's synthetic keys after select-all scramble CodeMirror input, so replace the text with fill().
+  await editor.fill('drop table orders')
+  await page.getByRole('button', { name: 'Run', exact: true }).click()
+  await expect(page.getByRole('dialog')).toContainText('billing-prod')
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+})
+
+test('browse a table', async ({ page }) => {
+  await mockApi(page)
+  await page.addInitScript(() => localStorage.setItem('supadeck.token', 'sbp_smoke'))
+  await page.goto(`./projects/${project.ref}/tables`)
+  await page.getByRole('link', { name: /orders/ }).click()
+  await expect(page.getByRole('heading', { name: 'orders' })).toBeVisible()
+  await expect(page.getByText('9.50')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Insert row' })).toBeVisible()
 })

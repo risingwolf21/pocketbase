@@ -4,86 +4,22 @@ export function nameConfirmed(typed: string, name: string): boolean {
   return value.length > 0 && value === name.trim()
 }
 
-const DANGEROUS = /\b(drop|delete|truncate|alter)\b/i
+/**
+ * DROP, DELETE, TRUNCATE or ALTER as a whole word. A letter or underscore next to it makes it part of a
+ * longer name (deleted_at, _drop), so that is not a match; anything else around it, `$` included, is.
+ */
+const DANGEROUS = /(?<![\p{L}_])(drop|delete|truncate|alter)(?![\p{L}\p{N}_$])/iu
 
 /**
- * True when the SQL contains DROP, DELETE, TRUNCATE or ALTER as a keyword.
- * Comments, string literals, quoted identifiers and dollar-quoted bodies are ignored.
+ * True when the SQL contains DROP, DELETE, TRUNCATE or ALTER anywhere, including inside comments,
+ * strings and dollar-quoted bodies.
+ *
+ * Nothing is skipped on purpose. Function bodies and DO blocks are dollar-quoted strings that run, and
+ * EXECUTE runs plain strings. Skipping comments would need a lexer that agrees with Postgres's on every
+ * input; where they disagree (identifiers such as a$$b$$ or non-ASCII letters before a quote), real
+ * code can be hidden inside what the lexer takes for a comment. A comment that mentions one of the
+ * words only costs one extra confirmation.
  */
 export function isDangerousSql(sql: string): boolean {
-  return DANGEROUS.test(stripNonCode(sql))
-}
-
-/** Replace comments, literals and quoted identifiers with spaces, leaving only SQL code. */
-function stripNonCode(sql: string): string {
-  let out = ''
-  let i = 0
-  const n = sql.length
-
-  while (i < n) {
-    const ch = sql[i]
-    const next = sql[i + 1]
-
-    if (ch === '-' && next === '-') {
-      const end = sql.indexOf('\n', i)
-      i = end === -1 ? n : end
-      out += ' '
-      continue
-    }
-
-    if (ch === '/' && next === '*') {
-      let depth = 1
-      i += 2
-      while (i < n && depth > 0) {
-        if (sql[i] === '/' && sql[i + 1] === '*') {
-          depth++
-          i += 2
-        } else if (sql[i] === '*' && sql[i + 1] === '/') {
-          depth--
-          i += 2
-        } else {
-          i++
-        }
-      }
-      out += ' '
-      continue
-    }
-
-    if (ch === "'" || ch === '"') {
-      const backslashEscapes = ch === "'" && /[eE]/.test(sql[i - 1] ?? '') && !/\w/.test(sql[i - 2] ?? '')
-      i++
-      while (i < n) {
-        if (backslashEscapes && sql[i] === '\\') {
-          i += 2
-          continue
-        }
-        if (sql[i] === ch) {
-          if (sql[i + 1] === ch) {
-            i += 2
-            continue
-          }
-          i++
-          break
-        }
-        i++
-      }
-      out += ' '
-      continue
-    }
-
-    if (ch === '$') {
-      const tag = /^\$([A-Za-z_][A-Za-z0-9_]*)?\$/.exec(sql.slice(i))
-      if (tag && !/\w/.test(sql[i - 1] ?? '')) {
-        const close = sql.indexOf(tag[0], i + tag[0].length)
-        i = close === -1 ? n : close + tag[0].length
-        out += ' '
-        continue
-      }
-    }
-
-    out += ch
-    i++
-  }
-
-  return out
+  return DANGEROUS.test(sql)
 }
