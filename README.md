@@ -3,12 +3,17 @@
 Supadeck is a phone-first web app for managing your own Supabase account through the
 [Supabase Management API](https://supabase.com/docs/reference/api). Install it to your home screen,
 paste a personal access token, and you can see your organisations and projects, check their health,
-pause, restore, restart, create or delete projects, run SQL against a project's database and browse or
-edit its tables.
+pause, restore, restart, create or delete projects, run SQL against a project's database, browse or
+edit its tables, search its logs and read its security and performance advisors.
 
 The SQL editor keeps your last 50 queries per project and any queries you save on this device only
 (browser local storage). It also lists the SQL snippets saved for the project in the Supabase dashboard.
 SQL containing DROP, DELETE, TRUNCATE or ALTER asks for confirmation before it runs.
+
+The log explorer reads the newest 100 entries of one log source (API gateway, Postgres, Auth, Edge
+Functions and so on) over the last 15 minutes, hour or day, or a custom window of up to 24 hours. Log
+queries are rate limited harder than the rest of the API, so logs refresh when you tap refresh, or every
+30 seconds with **Live** on while the page is visible.
 
 It runs entirely in your browser. There is no Supadeck server: your token is kept in the browser's
 local storage and sent only to the API base URL you configure.

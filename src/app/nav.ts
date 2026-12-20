@@ -25,8 +25,8 @@ export type ProjectSection = {
 export const projectSections: ProjectSection[] = [
   { slug: 'sql', label: 'SQL', icon: Terminal, ready: true },
   { slug: 'tables', label: 'Tables', icon: Table2, ready: true },
-  { slug: 'logs', label: 'Logs', icon: ScrollText, ready: false },
-  { slug: 'advisors', label: 'Advisors', icon: ShieldCheck, ready: false },
+  { slug: 'logs', label: 'Logs', icon: ScrollText, ready: true },
+  { slug: 'advisors', label: 'Advisors', icon: ShieldCheck, ready: true },
   { slug: 'functions', label: 'Functions', icon: Zap, ready: false },
   { slug: 'auth', label: 'Auth', icon: Users, ready: false },
   { slug: 'storage', label: 'Storage', icon: HardDrive, ready: false },
