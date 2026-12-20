@@ -43,6 +43,17 @@ describe('useGetDataPlane', () => {
     expect(apikey).toBe(SECRET)
   })
 
+  it('forgets a key the project rejects, so the next try fetches it again', async () => {
+    const seen = serveKeys()
+    server.use(
+      http.get('https://r1.supabase.co/auth/v1/admin/users', () => HttpResponse.json({ msg: 'Invalid API key' }, { status: 401 })),
+    )
+    const { result } = renderHookWithClient(() => useGetDataPlane('r1'))
+    await expect((await result.current()).request('/auth/v1/admin/users')).rejects.toThrow(/rejected its service key/)
+    await result.current()
+    expect(seen).toHaveLength(2)
+  })
+
   it('explains when the project has no key with full access', async () => {
     serveKeys([{ name: 'anon', type: 'legacy', api_key: 'eyJ.anon' }])
     const { result } = renderHookWithClient(() => useGetDataPlane('r1'))

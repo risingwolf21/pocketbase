@@ -88,7 +88,7 @@ async function errorFor(response: Response): Promise<ApiError> {
   }
   // Never 'unauthorized': that kind makes Supadeck forget the Management API token, which is not at fault.
   if (status === 401) {
-    return new ApiError('http', 'The project rejected its service key. Refresh the page to fetch it again.', { status })
+    return new ApiError('http', 'The project rejected its service key. Try again to fetch the current one.', { status })
   }
   const text = await response.text().catch(() => '')
   let body: unknown = text

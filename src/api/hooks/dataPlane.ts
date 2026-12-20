@@ -45,8 +45,18 @@ function serviceKeyOptions(api: Api, ref: string) {
 export function useGetDataPlane(ref: string): () => Promise<DataPlane> {
   const api = useApi()
   const queryClient = useQueryClient()
-  return useCallback(
-    async () => createDataPlane(ref, await queryClient.ensureQueryData(serviceKeyOptions(api, ref))),
-    [api, queryClient, ref],
-  )
+  return useCallback(async () => {
+    const key = dataPlaneKeys.serviceKey(ref)
+    const client = createDataPlane(ref, await queryClient.ensureQueryData(serviceKeyOptions(api, ref)))
+    const request: DataPlane['request'] = async (path, options) => {
+      try {
+        return await client.request(path, options)
+      } catch (error) {
+        // The key was rotated or revoked: forget it so the next try fetches the current one.
+        if (error instanceof ApiError && error.status === 401) queryClient.removeQueries({ queryKey: key, exact: true })
+        throw error
+      }
+    }
+    return { ...client, request }
+  }, [api, queryClient, ref])
 }
