@@ -81,6 +81,21 @@ async function mockApi(page: Page) {
         })
       case `/v1/projects/${project.ref}/advisors/performance`:
         return json({ lints: [] })
+      case `/v1/projects/${project.ref}/functions`:
+        return json([
+          {
+            id: 'fn-1',
+            slug: 'send-email',
+            name: 'send-email',
+            status: 'ACTIVE',
+            version: 3,
+            created_at: Date.now() - 86_400_000,
+            updated_at: Date.now() - 3_600_000,
+            verify_jwt: true,
+          },
+        ])
+      case `/v1/projects/${project.ref}/functions/send-email/body`:
+        return route.fulfill({ contentType: 'text/plain', body: 'Deno.serve(() => new Response("sent"))' })
       default:
         return route.fulfill({ status: 404, json: { message: 'not mocked' } })
     }
@@ -112,8 +127,8 @@ test('connect a token, see the project and guard pausing it', async ({ page }) =
 test('deep links to a coming-soon section load', async ({ page }) => {
   await mockApi(page)
   await page.addInitScript(() => localStorage.setItem('supadeck.token', 'sbp_smoke'))
-  await page.goto(`./projects/${project.ref}/functions`)
-  await expect(page.getByRole('heading', { name: 'Functions is coming soon' })).toBeVisible()
+  await page.goto(`./projects/${project.ref}/branches`)
+  await expect(page.getByRole('heading', { name: 'Branches is coming soon' })).toBeVisible()
 })
 
 test('run SQL, and confirm before running a destructive statement', async ({ page }) => {
@@ -128,10 +143,19 @@ test('run SQL, and confirm before running a destructive statement', async ({ pag
   await expect(page.getByText('1 row')).toBeVisible()
   await expect(page.getByRole('cell', { name: '42' })).toBeVisible()
 
-  // Playwright's synthetic keys after select-all scramble CodeMirror input, so replace the text with fill().
-  await editor.fill('drop table orders')
+  // Replace the text with CodeMirror's own select-all, then insert the new text in one input event.
+  // Not fill(): it selects through the DOM and inserts straight away, and CodeMirror only learns of a DOM
+  // selection on the next selectionchange event, so the insert sometimes landed at the old cursor and the
+  // text was appended ("select 42 as answerdrop table orders", which is not a DROP statement and runs
+  // without the guard). Not keyboard.type() either: per-key input into the Android-flavoured editor
+  // (Pixel 7 user agent) can reorder characters.
+  await editor.press('ControlOrMeta+a')
+  await page.keyboard.insertText('drop table orders')
+  await expect(editor).toHaveText('drop table orders')
   await page.getByRole('button', { name: 'Run', exact: true }).click()
-  await expect(page.getByRole('dialog')).toContainText('billing-prod')
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('billing-prod')
+  await expect(dialog).toContainText('drop table orders')
   await page.getByRole('button', { name: 'Cancel' }).click()
   await expect(page.getByRole('dialog')).toBeHidden()
 })
@@ -165,4 +189,14 @@ test('see advisor findings with a fix', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'RLS Disabled in Public' })).toBeVisible()
   await expect(page.getByText('alter table "public"."orders" enable row level security;')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Copy SQL' })).toBeVisible()
+})
+
+test('open an edge function and read its source', async ({ page }) => {
+  await mockApi(page)
+  await page.addInitScript(() => localStorage.setItem('supadeck.token', 'sbp_smoke'))
+  await page.goto(`./projects/${project.ref}/functions`)
+  await page.getByRole('button', { name: /send-email/ }).click()
+  await expect(page.getByRole('heading', { name: 'send-email' })).toBeVisible()
+  await expect(page.getByText('Deno.serve(() => new Response("sent"))')).toBeVisible()
+  await expect(page.getByRole('switch', { name: 'Verify JWT' })).toHaveAttribute('aria-checked', 'true')
 })

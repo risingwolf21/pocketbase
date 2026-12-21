@@ -74,11 +74,18 @@ export function levelOptions(source: LogSourceId): { id: LogLevel; label: string
   return levels ? (['error', 'warning'] as const).map((id) => ({ id, label: levels[id].label })) : []
 }
 
-export type LogsFilter = { source: LogSourceId; search?: string; level?: LogLevel }
+export type LogsFilter = {
+  source: LogSourceId
+  search?: string
+  level?: LogLevel
+  /** Edge function sources only: the function's id, which their rows carry as the function_id attribute. */
+  functionId?: string
+}
 
 /** ClickHouse SQL for the newest entries of one source. The time range goes in request parameters. */
-export function logsSql({ source, search, level }: LogsFilter): string {
+export function logsSql({ source, search, level, functionId }: LogsFilter): string {
   const where = [`source = ${literal(source)}`]
+  if (functionId) where.push(`log_attributes['function_id'] = ${literal(functionId)}`)
   const text = search?.trim()
   if (text) where.push(`event_message ilike ${literal(`%${likeEscape(text)}%`)}`)
   const condition = level && levelsOf(source)?.[level].sql

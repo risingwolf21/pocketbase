@@ -33,6 +33,12 @@ describe('logsSql', () => {
     )
   })
 
+  it("narrows edge function logs to one function by its id, quoted", () => {
+    expect(logsSql({ source: 'function_logs', functionId: "f1'x" })).toContain(
+      "where source = 'function_logs' and log_attributes['function_id'] = 'f1''x' order by",
+    )
+  })
+
   it('keeps an either-or level condition together', () => {
     expect(logsSql({ source: 'auth_logs', level: 'error' })).toContain(
       "and (log_attributes['level'] in ('error', 'fatal') or toInt32OrZero(log_attributes['status']) >= 500)",

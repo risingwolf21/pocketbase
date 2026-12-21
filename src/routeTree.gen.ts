@@ -18,8 +18,11 @@ import { Route as AppProjectsNewRouteImport } from './routes/_app/projects/new'
 import { Route as AppProjectsRefIndexRouteImport } from './routes/_app/projects/$ref/index'
 import { Route as AppProjectsRefSectionRouteImport } from './routes/_app/projects/$ref/$section'
 import { Route as AppProjectsRefAdvisorsRouteImport } from './routes/_app/projects/$ref/advisors'
+import { Route as AppProjectsRefAuthRouteImport } from './routes/_app/projects/$ref/auth'
+import { Route as AppProjectsRefFunctionsRouteImport } from './routes/_app/projects/$ref/functions'
 import { Route as AppProjectsRefLogsRouteImport } from './routes/_app/projects/$ref/logs'
 import { Route as AppProjectsRefSqlRouteImport } from './routes/_app/projects/$ref/sql'
+import { Route as AppProjectsRefStorageRouteImport } from './routes/_app/projects/$ref/storage'
 import { Route as AppProjectsRefTablesRouteImport } from './routes/_app/projects/$ref/tables'
 
 const AppRoute = AppRouteImport.update({
@@ -66,6 +69,16 @@ const AppProjectsRefAdvisorsRoute = AppProjectsRefAdvisorsRouteImport.update({
   path: '/advisors',
   getParentRoute: () => AppProjectsRefRouteRoute,
 } as any)
+const AppProjectsRefAuthRoute = AppProjectsRefAuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => AppProjectsRefRouteRoute,
+} as any)
+const AppProjectsRefFunctionsRoute = AppProjectsRefFunctionsRouteImport.update({
+  id: '/functions',
+  path: '/functions',
+  getParentRoute: () => AppProjectsRefRouteRoute,
+} as any)
 const AppProjectsRefLogsRoute = AppProjectsRefLogsRouteImport.update({
   id: '/logs',
   path: '/logs',
@@ -74,6 +87,11 @@ const AppProjectsRefLogsRoute = AppProjectsRefLogsRouteImport.update({
 const AppProjectsRefSqlRoute = AppProjectsRefSqlRouteImport.update({
   id: '/sql',
   path: '/sql',
+  getParentRoute: () => AppProjectsRefRouteRoute,
+} as any)
+const AppProjectsRefStorageRoute = AppProjectsRefStorageRouteImport.update({
+  id: '/storage',
+  path: '/storage',
   getParentRoute: () => AppProjectsRefRouteRoute,
 } as any)
 const AppProjectsRefTablesRoute = AppProjectsRefTablesRouteImport.update({
@@ -90,8 +108,11 @@ export interface FileRoutesByFullPath {
   '/projects/new': typeof AppProjectsNewRoute
   '/projects/$ref/$section': typeof AppProjectsRefSectionRoute
   '/projects/$ref/advisors': typeof AppProjectsRefAdvisorsRoute
+  '/projects/$ref/auth': typeof AppProjectsRefAuthRoute
+  '/projects/$ref/functions': typeof AppProjectsRefFunctionsRoute
   '/projects/$ref/logs': typeof AppProjectsRefLogsRoute
   '/projects/$ref/sql': typeof AppProjectsRefSqlRoute
+  '/projects/$ref/storage': typeof AppProjectsRefStorageRoute
   '/projects/$ref/tables': typeof AppProjectsRefTablesRoute
   '/projects/$ref/': typeof AppProjectsRefIndexRoute
 }
@@ -102,8 +123,11 @@ export interface FileRoutesByTo {
   '/projects/new': typeof AppProjectsNewRoute
   '/projects/$ref/$section': typeof AppProjectsRefSectionRoute
   '/projects/$ref/advisors': typeof AppProjectsRefAdvisorsRoute
+  '/projects/$ref/auth': typeof AppProjectsRefAuthRoute
+  '/projects/$ref/functions': typeof AppProjectsRefFunctionsRoute
   '/projects/$ref/logs': typeof AppProjectsRefLogsRoute
   '/projects/$ref/sql': typeof AppProjectsRefSqlRoute
+  '/projects/$ref/storage': typeof AppProjectsRefStorageRoute
   '/projects/$ref/tables': typeof AppProjectsRefTablesRoute
   '/projects/$ref': typeof AppProjectsRefIndexRoute
 }
@@ -117,8 +141,11 @@ export interface FileRoutesById {
   '/_app/projects/new': typeof AppProjectsNewRoute
   '/_app/projects/$ref/$section': typeof AppProjectsRefSectionRoute
   '/_app/projects/$ref/advisors': typeof AppProjectsRefAdvisorsRoute
+  '/_app/projects/$ref/auth': typeof AppProjectsRefAuthRoute
+  '/_app/projects/$ref/functions': typeof AppProjectsRefFunctionsRoute
   '/_app/projects/$ref/logs': typeof AppProjectsRefLogsRoute
   '/_app/projects/$ref/sql': typeof AppProjectsRefSqlRoute
+  '/_app/projects/$ref/storage': typeof AppProjectsRefStorageRoute
   '/_app/projects/$ref/tables': typeof AppProjectsRefTablesRoute
   '/_app/projects/$ref/': typeof AppProjectsRefIndexRoute
 }
@@ -132,8 +159,11 @@ export interface FileRouteTypes {
     | '/projects/new'
     | '/projects/$ref/$section'
     | '/projects/$ref/advisors'
+    | '/projects/$ref/auth'
+    | '/projects/$ref/functions'
     | '/projects/$ref/logs'
     | '/projects/$ref/sql'
+    | '/projects/$ref/storage'
     | '/projects/$ref/tables'
     | '/projects/$ref/'
   fileRoutesByTo: FileRoutesByTo
@@ -144,8 +174,11 @@ export interface FileRouteTypes {
     | '/projects/new'
     | '/projects/$ref/$section'
     | '/projects/$ref/advisors'
+    | '/projects/$ref/auth'
+    | '/projects/$ref/functions'
     | '/projects/$ref/logs'
     | '/projects/$ref/sql'
+    | '/projects/$ref/storage'
     | '/projects/$ref/tables'
     | '/projects/$ref'
   id:
@@ -158,8 +191,11 @@ export interface FileRouteTypes {
     | '/_app/projects/new'
     | '/_app/projects/$ref/$section'
     | '/_app/projects/$ref/advisors'
+    | '/_app/projects/$ref/auth'
+    | '/_app/projects/$ref/functions'
     | '/_app/projects/$ref/logs'
     | '/_app/projects/$ref/sql'
+    | '/_app/projects/$ref/storage'
     | '/_app/projects/$ref/tables'
     | '/_app/projects/$ref/'
   fileRoutesById: FileRoutesById
@@ -234,6 +270,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppProjectsRefAdvisorsRouteImport
       parentRoute: typeof AppProjectsRefRouteRoute
     }
+    '/_app/projects/$ref/auth': {
+      id: '/_app/projects/$ref/auth'
+      path: '/auth'
+      fullPath: '/projects/$ref/auth'
+      preLoaderRoute: typeof AppProjectsRefAuthRouteImport
+      parentRoute: typeof AppProjectsRefRouteRoute
+    }
+    '/_app/projects/$ref/functions': {
+      id: '/_app/projects/$ref/functions'
+      path: '/functions'
+      fullPath: '/projects/$ref/functions'
+      preLoaderRoute: typeof AppProjectsRefFunctionsRouteImport
+      parentRoute: typeof AppProjectsRefRouteRoute
+    }
     '/_app/projects/$ref/logs': {
       id: '/_app/projects/$ref/logs'
       path: '/logs'
@@ -246,6 +296,13 @@ declare module '@tanstack/react-router' {
       path: '/sql'
       fullPath: '/projects/$ref/sql'
       preLoaderRoute: typeof AppProjectsRefSqlRouteImport
+      parentRoute: typeof AppProjectsRefRouteRoute
+    }
+    '/_app/projects/$ref/storage': {
+      id: '/_app/projects/$ref/storage'
+      path: '/storage'
+      fullPath: '/projects/$ref/storage'
+      preLoaderRoute: typeof AppProjectsRefStorageRouteImport
       parentRoute: typeof AppProjectsRefRouteRoute
     }
     '/_app/projects/$ref/tables': {
@@ -261,8 +318,11 @@ declare module '@tanstack/react-router' {
 interface AppProjectsRefRouteRouteChildren {
   AppProjectsRefSectionRoute: typeof AppProjectsRefSectionRoute
   AppProjectsRefAdvisorsRoute: typeof AppProjectsRefAdvisorsRoute
+  AppProjectsRefAuthRoute: typeof AppProjectsRefAuthRoute
+  AppProjectsRefFunctionsRoute: typeof AppProjectsRefFunctionsRoute
   AppProjectsRefLogsRoute: typeof AppProjectsRefLogsRoute
   AppProjectsRefSqlRoute: typeof AppProjectsRefSqlRoute
+  AppProjectsRefStorageRoute: typeof AppProjectsRefStorageRoute
   AppProjectsRefTablesRoute: typeof AppProjectsRefTablesRoute
   AppProjectsRefIndexRoute: typeof AppProjectsRefIndexRoute
 }
@@ -270,8 +330,11 @@ interface AppProjectsRefRouteRouteChildren {
 const AppProjectsRefRouteRouteChildren: AppProjectsRefRouteRouteChildren = {
   AppProjectsRefSectionRoute: AppProjectsRefSectionRoute,
   AppProjectsRefAdvisorsRoute: AppProjectsRefAdvisorsRoute,
+  AppProjectsRefAuthRoute: AppProjectsRefAuthRoute,
+  AppProjectsRefFunctionsRoute: AppProjectsRefFunctionsRoute,
   AppProjectsRefLogsRoute: AppProjectsRefLogsRoute,
   AppProjectsRefSqlRoute: AppProjectsRefSqlRoute,
+  AppProjectsRefStorageRoute: AppProjectsRefStorageRoute,
   AppProjectsRefTablesRoute: AppProjectsRefTablesRoute,
   AppProjectsRefIndexRoute: AppProjectsRefIndexRoute,
 }

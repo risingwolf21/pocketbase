@@ -51,14 +51,7 @@ export async function unwrap<T>(
   if (response.status === 401) {
     throw new ApiError('unauthorized', 'Your access token was rejected. Paste a new one.', { status: 401 })
   }
-  if (response.status === 429) {
-    const retryAfterSeconds = retryAfter(response.headers)
-    const message =
-      retryAfterSeconds === undefined
-        ? 'Too many requests. Wait a minute and try again.'
-        : `Too many requests. Try again in ${retryAfterSeconds} ${retryAfterSeconds === 1 ? 'second' : 'seconds'}.`
-    throw new ApiError('rate_limited', message, { status: 429, retryAfterSeconds })
-  }
+  if (response.status === 429) throw rateLimited(response.headers)
   if (!response.ok) {
     throw new ApiError('http', messageFrom(error) ?? `Request failed (${response.status}).`, {
       status: response.status,
@@ -67,14 +60,27 @@ export async function unwrap<T>(
   return data as T
 }
 
-function messageFrom(error: unknown): string | undefined {
+/** The human-readable message in an error body. Covers the Management API, Auth (msg, error_description) and Storage. */
+export function messageFrom(error: unknown): string | undefined {
   if (typeof error === 'string' && error.trim()) return error
   if (error && typeof error === 'object') {
-    const { message, error: inner } = error as { message?: unknown; error?: unknown }
-    if (typeof message === 'string' && message) return message
-    if (typeof inner === 'string' && inner) return inner
+    const body = error as Record<string, unknown>
+    for (const field of ['message', 'msg', 'error_description', 'error']) {
+      const value = body[field]
+      if (typeof value === 'string' && value) return value
+    }
   }
   return undefined
+}
+
+/** The error for a 429 response, saying how long to wait when the server says. */
+export function rateLimited(headers: Headers): ApiError {
+  const retryAfterSeconds = retryAfter(headers)
+  const message =
+    retryAfterSeconds === undefined
+      ? 'Too many requests. Wait a minute and try again.'
+      : `Too many requests. Try again in ${retryAfterSeconds} ${retryAfterSeconds === 1 ? 'second' : 'seconds'}.`
+  return new ApiError('rate_limited', message, { status: 429, retryAfterSeconds })
 }
 
 function retryAfter(headers: Headers): number | undefined {

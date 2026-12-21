@@ -4,7 +4,8 @@ Supadeck is a phone-first web app for managing your own Supabase account through
 [Supabase Management API](https://supabase.com/docs/reference/api). Install it to your home screen,
 paste a personal access token, and you can see your organisations and projects, check their health,
 pause, restore, restart, create or delete projects, run SQL against a project's database, browse or
-edit its tables, search its logs and read its security and performance advisors.
+edit its tables, search its logs, read its security and performance advisors, manage its edge functions
+and their secrets, its auth users and its storage files.
 
 The SQL editor keeps your last 50 queries per project and any queries you save on this device only
 (browser local storage). It also lists the SQL snippets saved for the project in the Supabase dashboard.
@@ -14,6 +15,19 @@ The log explorer reads the newest 100 entries of one log source (API gateway, Po
 Functions and so on) over the last 15 minutes, hour or day, or a custom window of up to 24 hours. Log
 queries are rate limited harder than the rest of the API, so logs refresh when you tap refresh, or every
 30 seconds with **Live** on while the page is visible.
+
+**Edge functions** lists a project's functions with status, version and last update. Open one to see
+its URL, switch JWT verification, read its deployed source (deployments the API only returns as a
+compiled bundle say so instead) and its last hour of console output or requests. Deploy creates or
+updates a function from one pasted or chosen file. Deleting a function asks you to type its name. The
+Secrets tab lists secret names, sets or replaces values and deletes them; values are never shown.
+
+**Auth** and **Storage** have no Management API endpoints, so Supadeck calls the project's own APIs at
+`https://<ref>.supabase.co` with its secret key (or the legacy `service_role` key), fetched from
+`/v1/projects/<ref>/api-keys`. That key is kept in memory only, for the open tab, and never written to
+browser storage. Auth users are not saved for offline use either. Auth lists users a page at a time,
+searches by email, invites, bans or unbans, and deletes a user after you type their email. Storage
+browses buckets and folders, uploads files from the phone's picker, downloads and deletes files.
 
 It runs entirely in your browser. There is no Supadeck server: your token is kept in the browser's
 local storage and sent only to the API base URL you configure.
