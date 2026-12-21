@@ -25,8 +25,8 @@ function SetupPage() {
       </p>
       <div className="mt-10">
         <TokenSetupForm
-          onSaved={({ username }) => {
-            toast.success(`Connected as ${username}`)
+          onSaved={({ organizations }) => {
+            toast.success(`Connected: ${organizations} ${organizations === 1 ? 'organisation' : 'organisations'}`)
             void navigate({ to: '/' })
           }}
         />

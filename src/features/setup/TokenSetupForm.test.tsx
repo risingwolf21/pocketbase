@@ -15,12 +15,12 @@ describe('TokenSetupForm', () => {
     )
   })
 
-  it('checks the token against the API, saves it and reports who it belongs to', async () => {
+  it('checks the token against the organisations list, which scoped tokens can read, and saves it', async () => {
     let auth: string | null = null
     server.use(
-      http.get(`${API}/v1/profile`, ({ request }) => {
+      http.get(`${API}/v1/organizations`, ({ request }) => {
         auth = request.headers.get('authorization')
-        return HttpResponse.json({ gotrue_id: 'u1', primary_email: 'me@example.com', username: 'me' })
+        return HttpResponse.json([{ id: 'o1', slug: 'acme', name: 'Acme' }])
       }),
     )
     const onSaved = vi.fn()
@@ -29,7 +29,7 @@ describe('TokenSetupForm', () => {
     await userEvent.type(screen.getByLabelText(/access token/i), 'sbp_good')
     await userEvent.click(screen.getByRole('button', { name: /connect/i }))
 
-    await waitFor(() => expect(onSaved).toHaveBeenCalledWith({ email: 'me@example.com', username: 'me' }))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith({ organizations: 1 }))
     expect(auth).toBe('Bearer sbp_good')
     expect(getSettings().token).toBe('sbp_good')
   })
@@ -40,7 +40,7 @@ describe('TokenSetupForm', () => {
     ['eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.sig', /project API key/i],
   ])('refuses %s without sending it anywhere and says which token to use', async (value, kind) => {
     const sent = vi.fn()
-    server.use(http.get(`${API}/v1/profile`, () => (sent(), HttpResponse.json({}))))
+    server.use(http.get(`${API}/v1/organizations`, () => (sent(), HttpResponse.json({}))))
     render(<TokenSetupForm onSaved={() => {}} />)
 
     await userEvent.type(screen.getByLabelText(/access token/i), value)
@@ -54,7 +54,7 @@ describe('TokenSetupForm', () => {
   })
 
   it('points at the forwarder setting when the API cannot be reached', async () => {
-    server.use(http.get(`${API}/v1/profile`, () => HttpResponse.error()))
+    server.use(http.get(`${API}/v1/organizations`, () => HttpResponse.error()))
     render(<TokenSetupForm onSaved={() => {}} />)
 
     await userEvent.type(screen.getByLabelText(/access token/i), 'sbp_good')
@@ -64,7 +64,7 @@ describe('TokenSetupForm', () => {
   })
 
   it('explains a rejected token and does not save it', async () => {
-    server.use(http.get(`${API}/v1/profile`, () => new HttpResponse(null, { status: 401 })))
+    server.use(http.get(`${API}/v1/organizations`, () => new HttpResponse(null, { status: 401 })))
     const onSaved = vi.fn()
     render(<TokenSetupForm onSaved={onSaved} />)
 
@@ -78,8 +78,8 @@ describe('TokenSetupForm', () => {
 
   it('can check the token through a custom API base URL', async () => {
     server.use(
-      http.get('https://sb.example.workers.dev/v1/profile', () =>
-        HttpResponse.json({ gotrue_id: 'u1', primary_email: null, username: 'me' }),
+      http.get('https://sb.example.workers.dev/v1/organizations', () =>
+        HttpResponse.json([{ id: 'o1', slug: 'acme', name: 'Acme' }]),
       ),
     )
     const onSaved = vi.fn()
@@ -101,9 +101,9 @@ describe('TokenSetupForm base URL check', () => {
   it('never sends the token to a plain-http base URL', async () => {
     let called = false
     server.use(
-      http.get('http://proxy.example.com/v1/profile', () => {
+      http.get('http://proxy.example.com/v1/organizations', () => {
         called = true
-        return HttpResponse.json({ gotrue_id: 'u1', primary_email: null, username: 'me' })
+        return HttpResponse.json([{ id: 'o1', slug: 'acme', name: 'Acme' }])
       }),
     )
     const onSaved = vi.fn()
