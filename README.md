@@ -109,13 +109,18 @@ headers for the Supadeck origin, then pointing Supadeck at it under
 
 ### Deploy the Worker
 
-You need a Cloudflare account. Deployment is manual; there is no workflow for it.
+You need a Cloudflare account. Deploy it once by hand:
 
 ```sh
 cd worker
 npx wrangler login
 npx wrangler deploy
 ```
+
+Or let GitHub Actions deploy it: add the repository secrets `CLOUDFLARE_API_TOKEN` (a Cloudflare API token
+made from the "Edit Cloudflare Workers" template) and `CLOUDFLARE_ACCOUNT_ID` (shown on the Workers & Pages
+overview in the Cloudflare dashboard), then run **Actions → Deploy forwarder Worker → Run workflow**. It also
+runs on every push to `master` that changes `worker/`.
 
 Wrangler prints the Worker's URL, for example `https://supadeck-forwarder.<you>.workers.dev`.
 Paste that URL into **Settings → API base URL** in Supadeck.
