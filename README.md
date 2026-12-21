@@ -5,7 +5,8 @@ Supadeck is a phone-first web app for managing your own Supabase account through
 paste a personal access token, and you can see your organisations and projects, check their health,
 pause, restore, restart, create or delete projects, run SQL against a project's database, browse or
 edit its tables, search its logs, read its security and performance advisors, manage its edge functions
-and their secrets, its auth users and its storage files.
+and their secrets, its auth users and its storage files, its preview branches, migrations and backups, and
+its API and disk usage.
 
 The SQL editor keeps your last 50 queries per project and any queries you save on this device only
 (browser local storage). It also lists the SQL snippets saved for the project in the Supabase dashboard.
@@ -28,6 +29,16 @@ Secrets tab lists secret names, sets or replaces values and deletes them; values
 browser storage. Auth users are not saved for offline use either. Auth lists users a page at a time,
 searches by email, invites, bans or unbans, and deletes a user after you type their email. Storage
 browses buckets and folders, uploads files from the phone's picker, downloads and deletes files.
+
+**Branches** lists a project's preview branches with their status, git branch and whether they are
+persistent. Create a branch, open a branch's own project, read its schema diff against production as SQL,
+or push it. Merging into production, resetting or deleting a branch asks you to type its name first, and the
+production branch itself offers none of these actions. The **Migrations** tab lists the migrations applied to the database and shows each one's SQL; the
+**Backups** tab lists backups and the point-in-time recovery window. Both are read-only.
+
+**Usage** charts API requests over the last hour, 3 hours, day or 7 days, split by service, and shows how
+full the database disk is. There is no invoice API, so **Billing & invoices** links to the organisation's
+billing page in the Supabase dashboard.
 
 It runs entirely in your browser. There is no Supadeck server: your token is kept in the browser's
 local storage and sent only to the API base URL you configure.

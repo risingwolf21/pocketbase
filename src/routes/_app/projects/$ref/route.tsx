@@ -1,7 +1,7 @@
 import { Link, Outlet, createFileRoute } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import { useProject } from '@/api/hooks/projects'
-import { overviewSection, projectSections } from '@/app/nav'
+import { overviewSection, projectSections, sectionPath } from '@/app/nav'
 import { StatusBadge } from '@/components/StatusBadge'
 import { Skeleton } from '@/components/ui/skeleton'
 
@@ -46,7 +46,7 @@ function ProjectLayout() {
           {overviewSection.label}
         </Link>
         {projectSections.map((s) => (
-          <Link key={s.slug} to="/projects/$ref/$section" params={{ ref, section: s.slug }} className={chip}>
+          <Link key={s.slug} to={sectionPath(s.slug)} params={{ ref }} className={chip}>
             {s.label}
           </Link>
         ))}
