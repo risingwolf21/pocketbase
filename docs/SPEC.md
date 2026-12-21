@@ -35,7 +35,7 @@ OpenAPI spec: `https://raw.githubusercontent.com/supabase/supabase/master/apps/d
 Useful endpoints (all under `/v1`): `organizations`, `organizations/{slug}/projects`, `projects`,
 `projects/{ref}` (GET/PATCH/DELETE), `projects/{ref}/health`, `/pause`, `/restore`, `/restart`,
 `projects/available-regions`, `database/query` and `database/query/read-only`, `snippets`,
-`advisors/security`, `advisors/performance`, `analytics/endpoints/logs.all`,
+`advisors/security`, `advisors/performance`, `analytics/endpoints/logs`,
 `analytics/endpoints/usage.api-counts`, `usage.api-requests-count`, `config/disk/util`,
 `functions` (+ `/{slug}`, `/{slug}/body`, `/deploy`), `secrets`, `storage/buckets`,
 `api-keys`, `branches` (+ `/v1/branches/{id}` merge/push/reset/diff), `database/migrations`,

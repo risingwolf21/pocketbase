@@ -50,6 +50,37 @@ async function mockApi(page: Page) {
           return route.fulfill({ status: 201, json: [{ id: '1', total: '9.50' }, { id: '2', total: null }] })
         return route.fulfill({ status: 201, json: [{ answer: 42 }] })
       }
+      case `/v1/projects/${project.ref}/analytics/endpoints/logs`:
+        return json({
+          result: [
+            {
+              id: 'log-1',
+              timestamp: new Date(Date.now() - 60_000).toISOString().replace('Z', ''),
+              event_message: 'GET /rest/v1/orders 500',
+              severity_text: '',
+              log_attributes: { 'request.method': 'GET', 'response.status_code': '500' },
+            },
+          ],
+        })
+      case `/v1/projects/${project.ref}/advisors/security`:
+        return json({
+          lints: [
+            {
+              name: 'rls_disabled_in_public',
+              title: 'RLS Disabled in Public',
+              level: 'ERROR',
+              facing: 'EXTERNAL',
+              categories: ['SECURITY'],
+              description: 'Detects tables in the public schema without row level security.',
+              detail: 'Table `public.orders` is public, but RLS has not been enabled.',
+              remediation: 'https://supabase.com/docs/guides/database/database-linter?lint=0013_rls_disabled_in_public',
+              metadata: { schema: 'public', name: 'orders', type: 'table' },
+              cache_key: 'rls_disabled_in_public_public_orders',
+            },
+          ],
+        })
+      case `/v1/projects/${project.ref}/advisors/performance`:
+        return json({ lints: [] })
       default:
         return route.fulfill({ status: 404, json: { message: 'not mocked' } })
     }
@@ -81,8 +112,8 @@ test('connect a token, see the project and guard pausing it', async ({ page }) =
 test('deep links to a coming-soon section load', async ({ page }) => {
   await mockApi(page)
   await page.addInitScript(() => localStorage.setItem('supadeck.token', 'sbp_smoke'))
-  await page.goto(`./projects/${project.ref}/logs`)
-  await expect(page.getByRole('heading', { name: 'Logs is coming soon' })).toBeVisible()
+  await page.goto(`./projects/${project.ref}/functions`)
+  await expect(page.getByRole('heading', { name: 'Functions is coming soon' })).toBeVisible()
 })
 
 test('run SQL, and confirm before running a destructive statement', async ({ page }) => {
@@ -113,4 +144,25 @@ test('browse a table', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'orders' })).toBeVisible()
   await expect(page.getByText('9.50')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Insert row' })).toBeVisible()
+})
+
+test('read the logs and open an entry', async ({ page }) => {
+  await mockApi(page)
+  await page.addInitScript(() => localStorage.setItem('supadeck.token', 'sbp_smoke'))
+  await page.goto(`./projects/${project.ref}/logs`)
+  await page.getByRole('button', { name: /GET \/rest\/v1\/orders 500/ }).click()
+  const sheet = page.getByRole('dialog')
+  await expect(sheet).toContainText('Log entry')
+  await expect(sheet).toContainText('"response.status_code": "500"')
+})
+
+test('see advisor findings with a fix', async ({ page }) => {
+  await mockApi(page)
+  await page.addInitScript(() => localStorage.setItem('supadeck.token', 'sbp_smoke'))
+  await page.goto(`./projects/${project.ref}`)
+  await expect(page.getByRole('link', { name: /Advisors.*1 error/ })).toBeVisible()
+  await page.getByRole('link', { name: /Advisors.*1 error/ }).click()
+  await expect(page.getByRole('heading', { name: 'RLS Disabled in Public' })).toBeVisible()
+  await expect(page.getByText('alter table "public"."orders" enable row level security;')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Copy SQL' })).toBeVisible()
 })
