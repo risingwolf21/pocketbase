@@ -8,7 +8,7 @@ import { DEFAULT_API_BASE_URL, getSettings, normalizeApiBaseUrl, saveToken, setA
 
 export const TOKENS_URL = 'https://supabase.com/dashboard/account/tokens'
 
-type Saved = { email: string | null; username: string }
+type Saved = { organizations: number }
 
 const USE_PAT = 'Supadeck needs a personal access token (starts with sbp_) from your account tokens page.'
 
@@ -20,7 +20,7 @@ export function wrongTokenKind(value: string): string | null {
   return null
 }
 
-export function TokenSetupForm({ onSaved }: { onSaved: (profile: Saved) => void }) {
+export function TokenSetupForm({ onSaved }: { onSaved: (result: Saved) => void }) {
   const [token, setToken] = useState('')
   const [baseUrl, setBaseUrl] = useState(() => getSettings().apiBaseUrl)
   const [error, setError] = useState<string | null>(null)
@@ -50,10 +50,11 @@ export function TokenSetupForm({ onSaved }: { onSaved: (profile: Saved) => void 
     setChecking(true)
     try {
       const api = createApi({ baseUrl: checkedBaseUrl, token: value })
-      const profile = await unwrap(api.GET('/v1/profile'))
+      // Not /v1/profile: org- or project-scoped tokens are refused there ("requires a user-scoped access token").
+      const organizations = await unwrap(api.GET('/v1/organizations'))
       setApiBaseUrl(baseUrl)
       saveToken(value)
-      onSaved({ email: profile.primary_email, username: profile.username })
+      onSaved({ organizations: organizations.length })
     } catch (e) {
       if (e instanceof ApiError && e.kind === 'unauthorized') {
         setError('Supabase rejected this token. Check you copied all of it, or create a new one.')

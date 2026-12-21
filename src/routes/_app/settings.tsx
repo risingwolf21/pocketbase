@@ -46,13 +46,16 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 function Account() {
   const api = useApi()
-  const profile = useQuery({ queryKey: ['profile'], queryFn: () => unwrap(api.GET('/v1/profile')) })
+  // Scoped tokens can't read the profile, so a failure just means "scoped token", not an error to show.
+  const profile = useQuery({ queryKey: ['profile'], queryFn: () => unwrap(api.GET('/v1/profile')), retry: false })
   const [confirming, setConfirming] = useState(false)
 
   return (
     <Section title="Account">
       <div className="grid gap-0.5">
-        <span className="font-medium">{profile.data?.username ?? '…'}</span>
+        <span className="font-medium">
+          {profile.data?.username ?? (profile.isError ? 'Scoped access token' : '…')}
+        </span>
         {profile.data?.primary_email && (
           <span className="text-sm text-muted-foreground">{profile.data.primary_email}</span>
         )}
