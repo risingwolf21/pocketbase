@@ -34,6 +34,35 @@ describe('TokenSetupForm', () => {
     expect(getSettings().token).toBe('sbp_good')
   })
 
+  it.each([
+    ['sb_secret_abc123', /project secret key/i],
+    ['sb_publishable_abc123', /project publishable key/i],
+    ['eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.sig', /project API key/i],
+  ])('refuses %s without sending it anywhere and says which token to use', async (value, kind) => {
+    const sent = vi.fn()
+    server.use(http.get(`${API}/v1/profile`, () => (sent(), HttpResponse.json({}))))
+    render(<TokenSetupForm onSaved={() => {}} />)
+
+    await userEvent.type(screen.getByLabelText(/access token/i), value)
+    await userEvent.click(screen.getByRole('button', { name: /connect/i }))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent(kind)
+    expect(alert).toHaveTextContent(/personal access token/i)
+    expect(sent).not.toHaveBeenCalled()
+    expect(getSettings().token).toBeNull()
+  })
+
+  it('points at the forwarder setting when the API cannot be reached', async () => {
+    server.use(http.get(`${API}/v1/profile`, () => HttpResponse.error()))
+    render(<TokenSetupForm onSaved={() => {}} />)
+
+    await userEvent.type(screen.getByLabelText(/access token/i), 'sbp_good')
+    await userEvent.click(screen.getByRole('button', { name: /connect/i }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/use a different api base url/i)
+  })
+
   it('explains a rejected token and does not save it', async () => {
     server.use(http.get(`${API}/v1/profile`, () => new HttpResponse(null, { status: 401 })))
     const onSaved = vi.fn()

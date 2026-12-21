@@ -10,6 +10,16 @@ export const TOKENS_URL = 'https://supabase.com/dashboard/account/tokens'
 
 type Saved = { email: string | null; username: string }
 
+const USE_PAT = 'Supadeck needs a personal access token (starts with sbp_) from your account tokens page.'
+
+/** Catch project API keys pasted by mistake, before they are sent anywhere. */
+export function wrongTokenKind(value: string): string | null {
+  if (value.startsWith('sb_secret_')) return `That is a project secret key. ${USE_PAT}`
+  if (value.startsWith('sb_publishable_')) return `That is a project publishable key. ${USE_PAT}`
+  if (value.startsWith('eyJ')) return `That looks like a project API key (anon or service_role). ${USE_PAT}`
+  return null
+}
+
 export function TokenSetupForm({ onSaved }: { onSaved: (profile: Saved) => void }) {
   const [token, setToken] = useState('')
   const [baseUrl, setBaseUrl] = useState(() => getSettings().apiBaseUrl)
@@ -22,6 +32,11 @@ export function TokenSetupForm({ onSaved }: { onSaved: (profile: Saved) => void 
     const value = token.trim()
     if (!value) {
       setError('Paste your access token first.')
+      return
+    }
+    const wrongKind = wrongTokenKind(value)
+    if (wrongKind) {
+      setError(wrongKind)
       return
     }
     let checkedBaseUrl: string
@@ -42,6 +57,10 @@ export function TokenSetupForm({ onSaved }: { onSaved: (profile: Saved) => void 
     } catch (e) {
       if (e instanceof ApiError && e.kind === 'unauthorized') {
         setError('Supabase rejected this token. Check you copied all of it, or create a new one.')
+      } else if (e instanceof ApiError && e.kind === 'network') {
+        setError(
+          'Could not reach the Supabase Management API. Your browser may be blocking direct calls (CORS): deploy the forwarder from the README and enter its URL under "Use a different API base URL" below.',
+        )
       } else {
         setError(e instanceof Error ? e.message : 'Could not check the token.')
       }
@@ -53,7 +72,7 @@ export function TokenSetupForm({ onSaved }: { onSaved: (profile: Saved) => void 
   return (
     <form onSubmit={onSubmit} className="grid gap-5" noValidate>
       <div className="grid gap-2">
-        <Label htmlFor="token">Access token</Label>
+        <Label htmlFor="token">Personal access token</Label>
         <Input
           id="token"
           type="password"
@@ -68,7 +87,9 @@ export function TokenSetupForm({ onSaved }: { onSaved: (profile: Saved) => void 
           aria-describedby="token-help"
         />
         <p id="token-help" className="text-sm text-muted-foreground">
-          Supadeck keeps it in this browser only and sends it to the Management API, nowhere else.{' '}
+          Create one under Account → Access Tokens (it starts with <code className="font-mono">sbp_</code>). Project API
+          keys from a project's settings won't work. Supadeck keeps the token in this browser only and sends it to the
+          Management API, nowhere else.{' '}
           <a
             href={TOKENS_URL}
             target="_blank"
